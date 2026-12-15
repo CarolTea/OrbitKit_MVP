@@ -1,6 +1,10 @@
 # OrbitKit
 
-**One payment link. Three ways to pay. One Stellar treasury.**
+**Your app runs on Stellar. Your customers don’t have to.**
+
+[Landing page](https://orbitkit-stellar.vercel.app/) · [Pitch deck (PDF)](https://drive.google.com/file/d/1qO8SvfQuIiHE_qh-8uTCezOEed6R9fOx/view?usp=drive_link) · [Try the simulation](https://orbitkit-stellar.vercel.app/#demo) · [Hosted console](https://orbitkitweb3.vercel.app/) · [Verify transactions](#verify-the-on-chain-run)
+
+**Stellar Hacks · Full Orbit · Testnet MVP**
 
 Create a USDC deposit in your app. The payer chooses Arc Testnet, Ethereum Sepolia or Solana Devnet at checkout. OrbitKit uses Circle CCTP V2 and a Stellar muxed ID to reconcile the payment with the customer. The destination is always Stellar Testnet. This lets users bring USDC they already hold on supported networks. Fiat purchases and payouts are outside this prototype.
 
@@ -12,7 +16,39 @@ Create a USDC deposit in your app. The payer chooses Arc Testnet, Ethereum Sepol
 
 [Public receipts](evidence/deposits.json) are separate from [simulated burns](tests/simulated-burns.json). Sandbox simulates all three routes without a wallet.
 
-**Stellar Hacks · Full Orbit | Testnet prototype | Node.js 24.5+**
+## Quick start
+
+With Node.js 24.5+ and npm, run the local console in a trusted folder.
+
+```sh
+npx --yes @orbitkitweb3/console
+```
+
+Open http://127.0.0.1:4173 and choose **Sandbox**. [Run the walkthrough](#start-without-cloning), [integrate the SDK](#integrate) or [build from source](#run-from-source).
+
+## Who uses OrbitKit?
+
+Wallet and remittance teams building on Stellar can let customers make a first deposit without leaving the app to find a bridge. Developers integrate one checkout and track which customer balance to credit across all supported origins.
+
+**How it works**
+
+1. The backend creates a deposit with an internal customer reference and amount. OrbitKit returns a checkout link.
+2. The customer selects a source network and approves the transfer in their wallet. Circle CCTP moves native USDC to Stellar on the test networks.
+3. The backend checks settlement before crediting the customer once. A Stellar muxed ID identifies the account to credit within the shared treasury. It does not prove the payer’s identity.
+
+In the [recorded run](#verify-the-on-chain-run), João kept ID 102 on Arc and Ethereum. Maria used ID 103 on Solana. All four deposits reached the same Stellar account. The hosted Arc receipt below belongs to a separate test treasury.
+
+### Example of a local on-ramp
+
+Imagine Maria buys USDC with Brazilian reais through a provider that only delivers to Solana. Once she has USDC and enough SOL for fees in a compatible wallet, she could choose Solana in OrbitKit to fund a Stellar app. The provider handles the fiat purchase. This is an illustrative use case. The MVP starts with test USDC and has no fiat or Pix integration.
+
+### Hosted service and pricing
+
+The open-source SDK and testnet demo are free to try. We plan to offer managed checkout and settlement tracking for fintechs at **$20 per month plus 0.1% of settled volume**, with no setup fee. For 1,000 deposits of $100 each, that would be $120 per month or $0.12 per deposit, excluding network fees. This proposed production service is not available yet.
+
+### Team
+
+We encountered the funding problem while building PigFi on Stellar. **Carol Tavares** (CEO, Product) and **Maycon Rodrigues** (CTO, Engineering) built OrbitKit at ChatPay Go Labs / PigFi.
 
 ![OrbitKit showing two deposits of one USDC](evidence/console.png)
 
@@ -50,7 +86,11 @@ For Testnet stop the console, run the same npx command with ` setup` appended, t
 
 ## Run from source
 
+Use Node.js 24.5+ and npm. If you already cloned the repository, start with `npm ci` in the project root.
+
 ```sh
+git clone https://github.com/CarolTea/OrbitKit_MVP.git
+cd OrbitKit_MVP
 npm ci
 npm test
 npm run build
