@@ -4,7 +4,7 @@
 
 Create a USDC deposit in your app. The payer chooses Arc Testnet, Ethereum Sepolia or Solana Devnet at checkout. OrbitKit uses Circle CCTP V2 and a Stellar muxed ID to reconcile the payment with the customer. The destination is always Stellar Testnet. This lets users bring USDC they already hold on supported networks. Fiat purchases and payouts are outside this prototype.
 
-| Source | Wallet and network costs | Public Stellar Testnet receipts |
+| Source | Wallet and network costs | Original local run · Stellar receipts |
 |---|---|---|
 | Arc Testnet | EVM wallet, USDC | 2 |
 | Ethereum Sepolia | EVM wallet, Sepolia ETH | 1 |
@@ -16,6 +16,26 @@ Create a USDC deposit in your app. The payer chooses Arc Testnet, Ethereum Sepol
 
 ![OrbitKit showing two deposits of one USDC](evidence/console.png)
 
+## Use the hosted API
+
+Open [OrbitKit Cloud](https://orbitkitweb3.vercel.app/) and select **Create free workspace**. Save the key when it appears. Anyone holding it can access that workspace. The dashboard keeps it in session storage until sign-out or tab closure. Store it in your backend secret manager as `ORBIT_API_KEY`. Use **Developers → Revoke workspace key** to invalidate access permanently.
+
+Install `npm install @orbitkitweb3/sdk` and run this in your backend.
+
+```js
+import { OrbitKit } from '@orbitkitweb3/sdk'
+const kit = new OrbitKit({
+  baseUrl: 'https://orbitkitweb3.vercel.app',
+  apiKey: process.env.ORBIT_API_KEY,
+})
+const deposit = await kit.createDeposit({ customerId: 'user-42', amount: '1.25' })
+console.log(deposit.checkoutUrl)
+```
+
+Use `origin="https://orbitkitweb3.vercel.app"` on the React component. Pass only the session ID to the browser. The default mode is Sandbox. Set `mode: 'Testnet'` for test assets. The hosted operator manages one shared Stellar Testnet treasury. There are no withdrawals. Use opaque references and never submit personal data. Session links provide bearer access to that checkout. Check `kit.getDeposit(deposit.id)` on the backend for settlement. Hosted webhooks are unavailable. The public demo limits writes to 30 per minute and 300 per day per workspace. Free hosting can pause after inactivity.
+
+[API status](https://orbitkitweb3.vercel.app/v1/health) · [Hosted Arc burn](https://explorer.testnet.arc.io/tx/0xc063c90fae7052d8c86e6fcde868aec9ae4b23178846be840ea273f1dc264260) · [Stellar settlement](https://stellar.expert/explorer/testnet/tx/483961c9f716089ee3c0a110329d47686e021149ea7284d3a634436f20d4159b) · [Hosted receipt](evidence/hosted-arc.json) · [Operations](hosted/README.md)
+
 ## Start without cloning
 
 Run this command from a trusted project folder with Node.js 24.5+ and npm.
@@ -26,7 +46,7 @@ npx --yes @orbitkitweb3/console
 
 Open http://127.0.0.1:4173 and select **Customers → Add customer**. Use an opaque customer reference. In **Sandbox**, click the customer to create a payment link. No wallet or account is required. Links on 127.0.0.1 work on this device only. The console stores its database and optional Testnet key under `.orbitkit/.private` in the current directory. Keep that directory private. Restart from the same directory to reuse it.
 
-For Testnet stop the console, run the same npx command with ` setup` appended, then restart it. See the funding notes below. The console runs locally. No hosted API is included. [Versioned GitHub archives](https://github.com/CarolTea/OrbitKit_MVP/tree/v0.3.1/packages) are also available.
+For Testnet stop the console, run the same npx command with ` setup` appended, then restart it. See the funding notes below. The local console uses an independent ledger. [Versioned GitHub archives](https://github.com/CarolTea/OrbitKit_MVP/tree/v0.3.1/packages) are also available.
 
 ## Run from source
 
@@ -66,7 +86,7 @@ The checkout checks that Circle offers a zero-fee Standard burn for the chosen r
 
 ## Integrate
 
-Keep the console running. In another terminal inside your app install the SDK. The second package is optional for apps using React 18+.
+For local development keep the console running. For hosted use follow [the hosted guide](#use-the-hosted-api). In another terminal inside your app install the SDK. The second package is optional for apps using React 18+.
 
 ```sh
 npm install @orbitkitweb3/sdk

@@ -1,3 +1,4 @@
+import { Buffer } from "node:buffer";
 import * as S from "@stellar/stellar-sdk";
 import fs from "node:fs";
 export const forwarder =

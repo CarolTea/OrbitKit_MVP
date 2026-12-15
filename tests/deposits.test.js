@@ -111,3 +111,10 @@ test("Iris indexing and pending confirmations do not mark a payment as failed", 
   assert.equal(updates[0].error, null);
   assert.equal(updates[0].status, "Attesting");
 });
+test("Hosted Arc payment settled at the separate Stellar treasury", () => {
+  const { row, message, events } = read("hosted-arc");
+  assert.notEqual(row.base, rows[0].base);
+  assert.equal(row.address, mux(row.base, row.mux));
+  assert.equal(validate(message, row), row.nonce);
+  verifyEvents(events, row);
+});

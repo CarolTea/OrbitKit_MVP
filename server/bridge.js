@@ -1,3 +1,4 @@
+import { Buffer } from "node:buffer";
 import { route, transaction } from "./routes.js";
 import * as S from "@stellar/stellar-sdk";
 import {
@@ -16,8 +17,8 @@ import {
   send,
 } from "./chain.js";
 export const iris = "https://iris-api-sandbox.circle.com/v2";
-export async function check() {
-  const a = await balance(key().publicKey());
+export async function check(signer = key()) {
+  const a = await balance(signer.publicKey());
   const b = a.balances.find(
     (b) => b.asset_code === "USDC" && b.asset_issuer === issuer,
   );
@@ -95,7 +96,7 @@ export function verifyEvents(events, d) {
   );
   if (!mint || !transfer) throw Error("Insufficient on-chain evidence");
 }
-export async function advance(d, save, settle) {
+export async function advance(d, save, settle, signer) {
   if (d.stellar) {
     const tx = await rpc("getTransaction", { hash: d.stellar });
     if (tx.status === "FAILED")
@@ -134,7 +135,7 @@ export async function advance(d, save, settle) {
   );
   if (!msg) {
     if (d.error && messages?.some((m) => m.status === "pending_confirmations"))
-      save({ ...d, error: null });
+      await save({ ...d, error: null });
     return;
   }
   d.error = null;
@@ -145,7 +146,7 @@ export async function advance(d, save, settle) {
   )
     throw Error("Awaiting finalized attestation");
   const tx = await prepare(
-    key(),
+    signer ?? key(),
     new S.Contract(forwarder).call(
       "mint_and_forward",
       ...[msg.message, msg.attestation].map((x) =>
@@ -155,12 +156,12 @@ export async function advance(d, save, settle) {
   );
   d.stellar = hex(tx.hash());
   d.status = "Minting";
-  save(d);
+  await save(d);
   try {
     await send(tx);
   } catch (e) {
     d.error = "Check submitted hash before retrying";
-    save(d);
+    await save(d);
     throw e;
   }
 }

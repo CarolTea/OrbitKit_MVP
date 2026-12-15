@@ -23,7 +23,12 @@ import {
 import QRCode from "qrcode";
 import { orbit, type Session } from "../sdk";
 import "./style.css";
-const api = orbit("", sessionStorage.getItem("orbitKey") || "");
+const hosted = import.meta.env.VITE_HOSTED === "1";
+const currentKey = sessionStorage.getItem("orbitKey") || "";
+const api = orbit(
+  "",
+  new URLSearchParams(location.search).has("pay") ? "" : currentKey,
+);
 const fmt = (v: number) =>
   (v / 1e6).toLocaleString("en-US", {
     minimumFractionDigits: 2,
@@ -292,6 +297,99 @@ function Checkout({
     </div>
   );
 }
+function Welcome() {
+  const [key, setKey] = useState(""),
+    [fresh, show] = useState(false),
+    [error, setError] = useState(""),
+    [waiting, wait] = useState(false);
+  async function connect(create: boolean) {
+    wait(true);
+    setError("");
+    try {
+      if (create) {
+        const { key } = await orbit().workspace();
+        setKey(key);
+        show(true);
+        return;
+      }
+      const value = key.trim();
+      await orbit("", value).config();
+      sessionStorage.setItem("orbitKey", value);
+      location.reload();
+    } catch (e: any) {
+      setError(e.message);
+    } finally {
+      wait(false);
+    }
+  }
+  return (
+    <div className="gate">
+      <Mark />
+      <section>
+        <small>DEVELOPER CONSOLE · TEST NETWORKS</small>
+        <h2>{fresh ? "Save your workspace key" : "Receive USDC on Stellar"}</h2>
+        {fresh ? (
+          <>
+            <p>
+              Store this key in your password manager. It grants full workspace
+              access and is only shown once. Use it on your backend.
+            </p>
+            <code>{key}</code>
+            <CopyText value={key} />
+            <button
+              className="primary wide"
+              disabled={waiting}
+              onClick={() => connect(false)}
+            >
+              Open console <ArrowRight />
+            </button>
+          </>
+        ) : (
+          <>
+            <p>
+              Create one deposit link for Arc, Ethereum or Solana. Try Sandbox
+              without a wallet, or use test assets with the shared Stellar
+              treasury.
+            </p>
+            <button
+              disabled={waiting}
+              className="primary wide"
+              onClick={() => connect(true)}
+            >
+              Create free workspace <ArrowRight />
+            </button>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                connect(false);
+              }}
+            >
+              <label>
+                Already have a workspace key?
+                <input
+                  required
+                  type="password"
+                  autoComplete="off"
+                  placeholder="ok_test_…"
+                  value={key}
+                  onChange={(e) => setKey(e.target.value)}
+                />
+              </label>
+              <button className="wide" disabled={waiting}>
+                Open existing workspace <ArrowRight />
+              </button>
+            </form>
+          </>
+        )}
+        {error && <p role="alert">{error}</p>}
+      </section>
+      <a href="https://github.com/CarolTea/OrbitKit_MVP#integrate">
+        Read the SDK guide ↗
+      </a>
+    </div>
+  );
+}
+
 function App() {
   const [mode, M] = useState<Session["mode"]>("Sandbox"),
     [rows, R] = useState<Session[]>([]),
@@ -319,7 +417,12 @@ function App() {
         })
         .catch((e) => E(e.message));
     refresh();
-    const t = setInterval(refresh, 4000);
+    const t = setInterval(
+      () => {
+        if (!document.hidden) refresh();
+      },
+      hosted ? (direct ? 5000 : 15000) : 4000,
+    );
     return () => clearInterval(t);
   }, []);
   const row = rows.find((d) => d.id === id),
@@ -425,7 +528,7 @@ function App() {
       </aside>
       <main>
         <header>
-          <b>Luna Finance</b>
+          <b>{hosted ? "OrbitKit Cloud" : "Luna Finance"}</b>
           <ChevronRight />
           {title[page]}
           <a
@@ -461,6 +564,17 @@ function App() {
             </button>
           </div>
           {err && !id && <p role="alert">{err}</p>}
+          {hosted && (
+            <button
+              className="leave"
+              onClick={() => {
+                sessionStorage.removeItem("orbitKey");
+                location.reload();
+              }}
+            >
+              Sign out
+            </button>
+          )}
           {page === 0 && (
             <>
               <div className="hero">
@@ -547,24 +661,63 @@ console.log(deposit.checkoutUrl)`}</pre>
                   Download SDK, source and evidence ↓
                 </a>
               </p>
-              <p>
-                Signed webhooks ·{" "}
-                {config.webhook
-                  ? "Configured"
-                  : "Set WEBHOOK_URL and WEBHOOK_SECRET"}
-              </p>
-              <button
-                className="primary"
-                onClick={() => {
-                  sessionStorage.setItem(
-                    "orbitKey",
-                    prompt("Local API key") || "",
-                  );
-                  location.reload();
-                }}
-              >
-                Set console key
-              </button>
+              {hosted ? (
+                <>
+                  <p>
+                    Read status with kit.getDeposit(deposit.id). Hosted webhooks
+                    are unavailable. Use opaque customer IDs. Checkout links
+                    grant access to one deposit.
+                  </p>
+                  <button
+                    onClick={async () => {
+                      if (
+                        !confirm(
+                          "Revoke this key permanently? You will lose workspace access.",
+                        )
+                      )
+                        return;
+                      const r = await fetch("/v1/revoke", {
+                        method: "POST",
+                        headers: {
+                          "Content-Type": "application/json",
+                          Authorization: "Bearer " + currentKey,
+                        },
+                        body: "{}",
+                      });
+                      if (!r.ok) {
+                        E("Revocation failed");
+                        return;
+                      }
+                      sessionStorage.removeItem("orbitKey");
+                      location.reload();
+                    }}
+                  >
+                    Revoke workspace key
+                  </button>
+                </>
+              ) : (
+                <>
+                  {" "}
+                  <p>
+                    Signed webhooks ·{" "}
+                    {config.webhook
+                      ? "Configured"
+                      : "Set WEBHOOK_URL and WEBHOOK_SECRET"}
+                  </p>
+                  <button
+                    className="primary"
+                    onClick={() => {
+                      sessionStorage.setItem(
+                        "orbitKey",
+                        prompt("Local API key") || "",
+                      );
+                      location.reload();
+                    }}
+                  >
+                    Set console key
+                  </button>
+                </>
+              )}{" "}
             </section>
           ) : (
             <div className={page === 0 ? "grid" : ""}>
@@ -728,4 +881,6 @@ console.log(deposit.checkoutUrl)`}</pre>
     </>
   );
 }
-createRoot(document.getElementById("root")!).render(<App />);
+createRoot(document.getElementById("root")!).render(
+  hosted && !direct && !currentKey ? <Welcome /> : <App />,
+);

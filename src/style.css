@@ -542,3 +542,48 @@ section p {
   overflow-wrap: anywhere;
   min-width: 0;
 }
+.gate {
+  width: min(465px, 94%);
+  margin: 9vh auto;
+  padding: 12px;
+}
+.gate .brand {
+  margin: 0 0 28px;
+}
+.gate h2 {
+  margin: 14px 0;
+  font-size: 29px;
+}
+.gate p {
+  line-height: 1.55;
+  color: #49615a;
+}
+.gate form {
+  border-top: 1px solid #dce8e1;
+  padding-top: 24px;
+  margin-top: 22px;
+}
+.gate .wide {
+  justify-content: center;
+  min-height: 45px;
+}
+.gate form button {
+  border: 1px solid #d0ded7;
+  margin-top: 6px;
+}
+.gate code {
+  overflow-wrap: anywhere;
+  display: block;
+  background: #edf5f0;
+  padding: 16px;
+  border-radius: 10px;
+}
+.gate > a {
+  display: inline-block;
+  margin: 18px 0;
+}
+.leave {
+  margin-left: auto;
+  color: #376256;
+  font-size: 13px;
+}

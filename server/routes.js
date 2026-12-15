@@ -1,3 +1,4 @@
+import { Buffer } from "node:buffer";
 import bs58 from "bs58";
 import { routes } from "../sdk/routes.js";
 export function route(source) {
