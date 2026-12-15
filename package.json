@@ -11,7 +11,8 @@
     "start": "node --use-env-proxy --use-system-ca server/app.js",
     "setup": "node --use-env-proxy --use-system-ca server/setup.js",
     "verify": "node --use-env-proxy --use-system-ca server/evidence.js",
-    "proof": "node --use-env-proxy --use-system-ca server/proof.js"
+    "proof": "node --use-env-proxy --use-system-ca server/proof.js",
+    "pack:kit": "npm run build && node scripts/pack.mjs"
   },
   "keywords": [],
   "author": "",

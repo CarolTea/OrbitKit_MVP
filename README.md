@@ -6,7 +6,19 @@ USDC deposit links for Stellar apps. One treasury can receive payments for multi
 
 ![OrbitKit showing two deposits of one USDC](evidence/console.png)
 
-## Try it in three minutes
+## Start without cloning
+
+Run this command from a trusted project folder with Node.js 24.5+ and npm.
+
+```sh
+npx --yes https://github.com/CarolTea/OrbitKit_MVP/releases/download/v0.2.0/console.tgz
+```
+
+Open http://127.0.0.1:4173 and select **Customers → Add customer**. Use an opaque customer reference. In **Sandbox**, click the customer to create a payment link. No wallet or account is required. Links on 127.0.0.1 work on this device only. The console stores its database and optional Testnet key under `.orbitkit/.private` in the current directory. Keep that directory private. Restart from the same directory to reuse it.
+
+For Testnet stop the console, run the same npx command with ` setup` appended, then restart it. See the funding notes below. These packages are distributed via GitHub Releases. There is no hosted API or npm registry publication yet.
+
+## Run from source
 
 ```sh
 npm ci
@@ -42,21 +54,41 @@ Only the Arc Testnet → Stellar Testnet route and zero-fee Standard burns are e
 
 ## Integrate
 
-Import the TypeScript client from sdk/index.ts in your backend. The three demo recipients are Ana, João and Maria. Use integer USDC micro-units.
+Keep the console running. In another terminal inside your app install the SDK. The second package is optional for apps using React 18+.
 
-```ts
-import { orbit } from './sdk/index.ts'
-const api = orbit('http://127.0.0.1:4173', process.env.ORBIT_API_KEY)
-const session = await api.create('Ana', 1_000_000, 'Sandbox')
-console.log(session.id)
+```sh
+npm install https://github.com/CarolTea/OrbitKit_MVP/releases/download/v0.2.0/sdk.tgz
+npm install https://github.com/CarolTea/OrbitKit_MVP/releases/download/v0.2.0/react.tgz
 ```
 
-Share /?pay=SESSION_ID or embed the component from sdk/OrbitDeposit.tsx. Some wallets require the standalone checkout. Session URLs are bearer links. With ORBIT_API_KEY set, listing and creating sessions requires a bearer token. Enter it under Developers for a local console. Without it the local demo is open. Do not expose this server to the public.
+Save this as `deposit.mjs` and run `node deposit.mjs` on your backend.
+
+```js
+import { OrbitKit } from '@orbitkit/sdk'
+const kit = new OrbitKit({ apiKey: process.env.ORBIT_API_KEY })
+const deposit = await kit.createDeposit({ customerId: 'user-42', amount: '1.25' })
+console.log(deposit.checkoutUrl)
+```
+
+The default mode is Sandbox. Use `mode: 'Testnet'` after setup. Use a decimal string between 0.001 and 100 USDC with up to six decimal places. The first deposit registers the customer automatically. Subsequent deposits reuse the same muxed ID within that workspace. Use `kit.getDeposit(deposit.id)` to check status. Pass only the session ID to your React app.
+
+```jsx
+import { OrbitDeposit } from '@orbitkit/react'
+export function Checkout({ sessionId }) {
+  return <OrbitDeposit sessionId={sessionId} />
+}
+```
+
+For a different server set the SDK's `baseUrl` and the component's `origin`. Some wallets require the standalone checkout. Session URLs are bearer links. With ORBIT_API_KEY set, listing and creating sessions requires a bearer token. Enter it under Developers for a local console. Without it the local demo is open. Do not expose this server to the public.
+
+Use **Developers → Create workspace key** as operator. Save the key on your backend and use **Set console key** to view that workspace. Only a SHA-256 digest is stored in the database. Clear the console key to return to the open local demo, or supply the operator key if configured. Keep keys out of frontend code. Anyone with a checkout link can read that deposit and use its checkout actions.
 
 | Method | Path | Action |
 |---|---|---|
+| POST | /v1/workspaces | Operator creates a workspace with an empty JSON object and gets its key once |
+| POST | /v1/customers | Register or look up a customer using JSON with a customer field |
 | POST | /v1/deposits | JSON containing customer, units and mode |
-| GET | /v1/deposits | List local sessions |
+| GET | /v1/deposits | List workspace sessions |
 | GET | /v1/deposits/:id | Read checkout state |
 | POST | /v1/deposits/:id/track | Attach the Arc burn hash as JSON field hash |
 | POST | /v1/deposits/:id/simulate | Sandbox credit or replay with empty JSON object |
@@ -69,7 +101,7 @@ Set WEBHOOK_URL and WEBHOOK_SECRET together for an optional, trusted endpoint. V
 
 The same Stellar forwarder is used for mintRecipient and destinationCaller. The hook contains the full M address. The worker checks the Circle message against the session and verifies both mint_and_forward and the USDC SAC transfer event, including to_muxed_id and the 6 to 7 decimal conversion. A unique nonce and session ID prevent replayed credits. Session and outbox updates commit together.
 
-This MVP assumes a trusted single operator, one worker and three fixed recipients. It lacks tenant isolation, production key management, full handling of wrong hashes or externally completed mints, independent verification of source order ownership and automatic remediation of failed submissions. If a transfer stalls, inspect the recorded hashes and Circle status before taking action. Never reburn to recover a pending transfer. Muxed IDs are public and share one balance. They do not create separate wallets. No mainnet, fiat PIX or exchange services are included.
+This MVP assumes a trusted single operator, one worker and a shared treasury and webhook. Workspace keys separate customer lists and deposit history. It lacks production tenant isolation, production key management, full handling of wrong hashes or externally completed mints, independent verification of source order ownership and automatic remediation of failed submissions. If a transfer stalls, inspect the recorded hashes and Circle status before taking action. Never reburn to recover a pending transfer. Muxed IDs are public and share one balance. They do not create separate wallets. No mainnet, fiat PIX or exchange services are included.
 
 Optional browser test after starting the server: `npx playwright install chromium` then `node tests/browser.mjs`. It adds one Sandbox session. Set CHROMIUM to use a system executable. The independent `npm run proof` exercise uses Friendbot XLM and requires setup. It does not perform a CCTP transfer.
 

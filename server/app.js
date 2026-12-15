@@ -1,6 +1,6 @@
 import http from "node:http";
 import fs from "node:fs";
-import { randomUUID } from "node:crypto";
+import { randomUUID, randomBytes, createHash } from "node:crypto";
 import { Keypair } from "@stellar/stellar-sdk";
 import { ledger, sign } from "./store.js";
 import { target, hook, mux, key } from "./chain.js";
@@ -10,7 +10,33 @@ const { db, list, save, settle } = ledger(".private/orbit.db");
 const base = fs.existsSync(".private/stellar") ? key().publicKey() : null;
 const fake = Keypair.fromRawEd25519Seed(Buffer.alloc(32, 8)).publicKey();
 const port = Number(process.env.PORT || 4173);
-const ids = { Ana: 101, João: 102, Maria: 103 };
+
+const asset = (path) => new URL("../" + path, import.meta.url);
+db.exec(`CREATE TABLE IF NOT EXISTS workspaces(id TEXT PRIMARY KEY, digest TEXT UNIQUE);
+CREATE TABLE IF NOT EXISTS customers(mux INTEGER PRIMARY KEY AUTOINCREMENT,owner TEXT,name TEXT, UNIQUE(owner,name));
+INSERT OR IGNORE INTO customers VALUES(101,'local','Ana'),(102,'local','João'),(103,'local','Maria');`);
+const digest = (key) => createHash("sha256").update(key).digest("hex");
+function register(owner, name) {
+  if (
+    typeof name !== "string" ||
+    !/^[\p{L}\p{N}][\p{L}\p{N} ._@-]{0,63}$/u.test(name) ||
+    name.trim() !== name
+  )
+    throw Error("Invalid customer ID (1–64 characters)");
+  const query = db.prepare(
+    "SELECT mux FROM customers WHERE owner=? AND name=?",
+  );
+  let row = query.get(owner, name);
+  if (!row) {
+    db.prepare("INSERT INTO customers(owner,name) VALUES(?,?)").run(
+      owner,
+      name,
+    );
+    row = query.get(owner, name);
+  }
+  return { customer: name, mux: row.mux };
+}
+
 const apiKey = process.env.ORBIT_API_KEY;
 const endpoint = process.env.WEBHOOK_URL,
   secret = process.env.WEBHOOK_SECRET;
@@ -58,7 +84,7 @@ const type = {
   svg: "image/svg+xml",
   zip: "application/zip",
 };
-http
+const server = http
   .createServer(async (req, res) => {
     const json = (v, status = 200) => {
       res.writeHead(status, {
@@ -74,13 +100,13 @@ http
           /^\/assets\/[\w.-]+$/.test(path) || path === "/OrbitKit.zip"
             ? "dist" + path
             : "dist/index.html";
-        if (!fs.existsSync(file))
+        if (!fs.existsSync(asset(file)))
           return json({ error: "Run npm run build" }, 404);
         res.writeHead(200, {
           "Content-Type":
             type[file.split(".").pop()] || "application/octet-stream",
         });
-        return fs.createReadStream(file).pipe(res);
+        return fs.createReadStream(asset(file)).pipe(res);
       }
       if (
         req.headers.origin &&
@@ -88,15 +114,25 @@ http
         req.headers.origin !== process.env.PREVIEW_ORIGIN
       )
         return json({ error: "Origin denied" }, 403);
-      const admin = !apiKey || req.headers.authorization === "Bearer " + apiKey;
+      const auth = req.headers.authorization;
+      const admin = apiKey ? auth === "Bearer " + apiKey : !auth;
+      const owner = admin
+        ? "local"
+        : auth?.startsWith("Bearer ")
+          ? db
+              .prepare("SELECT id FROM workspaces WHERE digest=?")
+              .get(digest(auth.slice(7)))?.id
+          : null;
       const [, , resource, id, action] = path.split("/");
       if (resource === "proof" && req.method === "GET") {
-        const proof = JSON.parse(fs.readFileSync("evidence/deposits.json"));
+        const proof = JSON.parse(
+          fs.readFileSync(asset("evidence/deposits.json")),
+        );
         const audit = ledger(":memory:");
         try {
           for (const record of proof) {
             const { message, events } = JSON.parse(
-              fs.readFileSync("evidence/" + record.mux + ".json"),
+              fs.readFileSync(asset("evidence/" + record.mux + ".json")),
             );
             if (validate(message, record) !== record.nonce)
               throw Error("Nonce mismatch");
@@ -109,18 +145,33 @@ http
           audit.db.close();
         }
       }
+      if (!owner && !(resource === "deposits" && id))
+        return json({ error: "API key required" }, 401);
       if (resource === "chains")
         return json({
           route: "Arc Testnet → Stellar Testnet",
           base,
-          customers: ids,
+          admin,
+          customers: Object.fromEntries(
+            db
+              .prepare(
+                "SELECT name,mux FROM customers WHERE owner=? ORDER BY mux",
+              )
+              .all(owner)
+              .map((r) => [r.name, r.mux]),
+          ),
           webhook: !!(endpoint && secret),
         });
-      if (resource !== "deposits") return json({ error: "Not found" }, 404);
-      if (!id && !admin) return json({ error: "API key required" }, 401);
+      if (
+        !["customers", "deposits", "workspaces"].includes(resource) ||
+        (resource !== "deposits" && (id || req.method !== "POST"))
+      )
+        return json({ error: "Not found" }, 404);
+
       const d = id && list().find((x) => x.id === id);
       if (id && !d) return json({ error: "Unknown session" }, 404);
-      if (req.method === "GET") return json(d || list());
+      if (req.method === "GET")
+        return json(d || list().filter((x) => (x.owner ?? "local") === owner));
       if (
         req.method !== "POST" ||
         !req.headers["content-type"]?.startsWith("application/json")
@@ -132,29 +183,43 @@ http
         if (data.length > 2048) throw Error("Request too large");
       }
       const body = JSON.parse(data);
+      if (resource === "workspaces") {
+        if (!admin) return json({ error: "Operator only" }, 403);
+        const key = "ok_test_" + randomBytes(32).toString("hex");
+        const workspaceId = randomUUID();
+        db.prepare("INSERT INTO workspaces VALUES(?,?)").run(
+          workspaceId,
+          digest(key),
+        );
+        return json({ workspaceId, key }, 201);
+      }
+      if (resource === "customers") return json(register(owner, body.customer));
+
       if (!id) {
         const { mode, customer, units } = body;
         if (
           !["Sandbox", "Testnet"].includes(mode) ||
-          !Object.hasOwn(ids, customer) ||
           !Number.isInteger(units) ||
           units < 1000 ||
           units > 100000000
         )
           throw Error("Check mode, customer and amount (0.001 to 100 USDC)");
         if (mode === "Testnet") {
-          if (!base) throw Error("Run npm run setup first");
+          if (!base)
+            throw Error("Run orbitkit setup or npm run setup, then restart");
           await check();
         }
         const treasury = mode === "Testnet" ? base : fake;
-        const address = mux(treasury, ids[customer]);
+        const { mux: muxId } = register(owner, customer);
+        const address = mux(treasury, muxId);
         const row = {
           id: randomUUID(),
           customer,
           units,
           mode,
           base: treasury,
-          mux: ids[customer],
+          owner,
+          mux: muxId,
           address,
           target: "0x" + target,
           hook: "0x" + hook(address),
@@ -186,5 +251,5 @@ http
     }
   })
   .listen(port, process.env.HOST || "127.0.0.1", () =>
-    console.log("OrbitKit http://127.0.0.1:" + port),
+    console.log("OrbitKit http://127.0.0.1:" + server.address().port),
   );

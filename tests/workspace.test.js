@@ -1,0 +1,55 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { once } from "node:events";
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { orbit, OrbitKit } from "../sdk/index.ts";
+test(
+  "Workspace keys, stable mux IDs, public checkout and replay",
+  { timeout: 15000 },
+  async (t) => {
+    const cwd = mkdtempSync(join(tmpdir(), "orbitkit-"));
+    const child = spawn(
+      process.execPath,
+      [join(process.cwd(), "server/app.js")],
+      {
+        cwd,
+        env: { HOST: "127.0.0.1", PORT: "0", ORBIT_API_KEY: "test-root" },
+        stdio: ["ignore", "pipe", "inherit"],
+      },
+    );
+    t.after(() => child.kill());
+    const [line] = await once(child.stdout, "data");
+    const url = line.toString().trim().split(" ").at(-1);
+    const root = orbit(url, "test-root");
+    await assert.rejects(orbit(url).config(), /API key/);
+    const a = await root.workspace(),
+      b = await root.workspace();
+    const first = orbit(url, a.key),
+      second = orbit(url, b.key);
+    await assert.rejects(first.workspace(), /Operator/);
+    const sdk = new OrbitKit({ baseUrl: url, apiKey: a.key });
+    const d = await sdk.createDeposit({
+      customerId: "abc",
+      amount: "1.000001",
+    });
+    assert.equal(d.units, 1000001);
+    assert.equal(d.mode, "Sandbox");
+    assert.equal((await sdk.registerCustomer("abc")).mux, d.mux);
+    assert.notEqual((await second.customer("abc")).mux, d.mux);
+    assert.equal((await second.list()).length, 0);
+    assert.equal((await first.list()).length, 1);
+    assert.equal((await root.list()).length, 0);
+    await assert.rejects(
+      sdk.createDeposit({ customerId: "abc", amount: "1.0000001" }),
+    );
+    await assert.rejects(first.customer(" abc"));
+    assert.ok((await fetch(url + "/v1/proof")).ok);
+    const checkout = orbit(url);
+    assert.equal((await checkout.simulate(d.id)).fresh, true);
+    assert.equal((await checkout.simulate(d.id)).fresh, false);
+    assert.equal((await sdk.getDeposit(d.id)).status, "Settled");
+  },
+);

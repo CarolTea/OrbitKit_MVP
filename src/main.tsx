@@ -27,7 +27,7 @@ const fmt = (v: number) =>
     minimumFractionDigits: 2,
     maximumFractionDigits: 6,
   });
-const people = ["Ana", "João", "Maria"];
+const samples = ["Ana", "João", "Maria"];
 const short = (s: string) => s.slice(0, 6) + "…" + s.slice(-6);
 const direct = new URLSearchParams(location.search).get("pay");
 function CopyText({ value }: { value: string }) {
@@ -58,7 +58,9 @@ function Mark() {
   );
 }
 function Avatar({ name }: { name: string }) {
-  return <b className={"avatar p" + people.indexOf(name)}>{name[0]}</b>;
+  return (
+    <b className={"avatar p" + Math.max(0, samples.indexOf(name))}>{name[0]}</b>
+  );
 }
 function Art() {
   return (
@@ -247,10 +249,14 @@ function App() {
     }
   }
   useEffect(() => {
-    api
-      .config()
-      .then(C)
-      .catch((e) => E(e.message));
+    if (!direct)
+      api
+        .config()
+        .then((c) => {
+          C(c);
+          if (!c.base) M("Sandbox");
+        })
+        .catch((e) => E(e.message));
     refresh();
     const t = setInterval(refresh, 4000);
     return () => clearInterval(t);
@@ -281,6 +287,7 @@ function App() {
         throw Error("Use up to six decimal places.");
       const d = await api.create(name, Math.round(Number(val) * 1e6), mode);
       await refresh();
+      C(await api.config());
       I(d.id);
     } catch (e: any) {
       E(e.message);
@@ -288,7 +295,9 @@ function App() {
       B(false);
     }
   }
-  const start = (x = "Ana") => {
+  const people = Object.keys(config.customers ?? {});
+  const [issued, setIssued] = useState("");
+  const start = (x = people[0] ?? "") => {
     A(x);
     I("new");
     E("");
@@ -296,12 +305,28 @@ function App() {
   const clients = (
     <section>
       <h3>Customer balances</h3>
-      {people.map((x, i) => (
+      <button
+        className="primary"
+        onClick={async () => {
+          const value = prompt("Customer ID (use an internal reference)");
+          if (!value?.trim()) return;
+          try {
+            await api.customer(value.trim());
+            C(await api.config());
+            E("");
+          } catch (e: any) {
+            E(e.message);
+          }
+        }}
+      >
+        + Add customer
+      </button>
+      {people.map((x) => (
         <button key={x} className="person" onClick={() => start(x)}>
           <Avatar name={x} />
           <span>
             {x}
-            <small>Muxed ID · {101 + i}</small>
+            <small>Muxed ID · {config.customers[x]}</small>
           </span>
           <strong>{fmt(sum(x))}</strong>
           <ChevronRight />
@@ -342,7 +367,10 @@ function App() {
           <b>Luna Finance</b>
           <ChevronRight />
           {title[page]}
-          <a className="download" href="/OrbitKit.zip" download>
+          <a
+            className="download"
+            href="https://github.com/CarolTea/OrbitKit_MVP/archive/refs/tags/v0.2.0.zip"
+          >
             Download source ↓
           </a>
           <div className="switch">
@@ -388,7 +416,7 @@ function App() {
                       ? "Sandbox treasury"
                       : config.base
                         ? short(config.base)
-                        : "Run npm run setup"}{" "}
+                        : "Run orbitkit setup"}{" "}
                     {mode === "Testnet" && config.base && (
                       <CopyText value={config.base} />
                     )}
@@ -400,7 +428,15 @@ function App() {
                   (x, i) => (
                     <div key={x}>
                       <small>{x}</small>
-                      <b>{[paid.length, all.length - paid.length, 3][i]}</b>
+                      <b>
+                        {
+                          [
+                            paid.length,
+                            all.length - paid.length,
+                            people.length,
+                          ][i]
+                        }
+                      </b>
                     </div>
                   ),
                 )}
@@ -416,13 +452,40 @@ function App() {
                 Create a session server-side. Send the hosted link to your
                 customer.
               </p>
-              <pre>{`import { orbit } from './sdk/index'
-const api = orbit('${location.origin}', process.env.ORBIT_API_KEY)
-const session = await api.create('Ana', 1000000, '${mode}')
-console.log('${location.origin}/?pay=' + session.id)`}</pre>
-              <p>Amounts use six decimals. 1,000,000 units = 1 USDC.</p>
+              <pre>
+                npm install
+                https://github.com/CarolTea/OrbitKit_MVP/releases/download/v0.2.0/sdk.tgz
+              </pre>
+              <pre>{`import { OrbitKit } from '@orbitkit/sdk'
+const kit = new OrbitKit({ baseUrl: '${location.origin}', apiKey: process.env.ORBIT_API_KEY })
+const deposit = await kit.createDeposit({ customerId: 'order-42', amount: '1.00', mode: '${mode}' })
+console.log(deposit.checkoutUrl)`}</pre>
+              {config.admin && (
+                <button
+                  className="primary"
+                  onClick={async () => {
+                    try {
+                      setIssued((await api.workspace()).key);
+                    } catch (e: any) {
+                      E(e.message);
+                    }
+                  }}
+                >
+                  Create workspace key
+                </button>
+              )}
+              {issued && (
+                <>
+                  <p>
+                    Save this key now. Set it on your backend and use Set
+                    console key to switch workspaces.
+                  </p>
+                  <pre>{issued}</pre>
+                  <CopyText value={issued} />
+                </>
+              )}
               <p>
-                <a href="/OrbitKit.zip" download>
+                <a href="https://github.com/CarolTea/OrbitKit_MVP/archive/refs/tags/v0.2.0.zip">
                   Download SDK, source and evidence ↓
                 </a>
               </p>
@@ -551,11 +614,19 @@ console.log('${location.origin}/?pay=' + session.id)`}</pre>
                 <h2>New deposit</h2>
                 <label>
                   Customer
-                  <select value={name} onChange={(e) => A(e.target.value)}>
-                    {people.map((x) => (
-                      <option key={x}>{x}</option>
-                    ))}
-                  </select>
+                  {!people.length ? (
+                    <input
+                      placeholder="Customer ID"
+                      value={name}
+                      onChange={(e) => A(e.target.value)}
+                    />
+                  ) : (
+                    <select value={name} onChange={(e) => A(e.target.value)}>
+                      {people.map((x) => (
+                        <option key={x}>{x}</option>
+                      ))}
+                    </select>
+                  )}
                 </label>
                 <label>
                   Amount in USDC

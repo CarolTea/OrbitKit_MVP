@@ -1,9 +1,10 @@
+"use client";
 import React from "react";
 export function OrbitDeposit({
-  origin,
+  origin = "http://127.0.0.1:4173",
   sessionId,
 }: {
-  origin: string;
+  origin?: string;
   sessionId: string;
 }) {
   return (
