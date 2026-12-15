@@ -18,13 +18,22 @@ try {
   await p.getByText("Replay event").click();
   await p.getByText("Duplicate ignored. Balance unchanged.").waitFor();
   await p.getByLabel("Close").click();
+  for (const source of ["Ethereum Sepolia", "Solana Devnet"]) {
+    await p.getByText("New deposit").click();
+    await p.getByText("Create payment link").click();
+    await p.getByRole("radio", { name: new RegExp(source) }).check();
+    await p.getByText("Simulate deposit").click();
+    await p.getByText("Deposit settled").waitFor();
+    await p.locator(".checkout .route").filter({ hasText: source }).waitFor();
+    await p.getByLabel("Close").click();
+  }
   await p.setViewportSize({ width: 375, height: 800 });
   assert(
     await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
   );
   await p.getByText("Developers").click();
   await p.getByText("Developer quickstart").waitFor();
-  console.log("Checkout, replay, mobile width and SDK guide OK");
+  console.log("Three checkout routes, replay, mobile width and SDK guide OK");
 } finally {
   await browser.close();
 }

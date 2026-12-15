@@ -489,3 +489,56 @@ section p {
 .proof p {
   margin-bottom: 18px;
 }
+.sources {
+  border: 0;
+  margin: 20px 0 0;
+  padding: 0;
+  min-width: 0;
+}
+.sources legend {
+  font-size: 13px;
+  font-weight: 600;
+  padding: 0 0 6px;
+}
+.sources label {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  border: 1px solid #dbe6e1;
+  border-radius: 11px;
+  padding: 11px;
+  margin: 5px 0;
+  cursor: pointer;
+}
+.sources label:has(input:checked) {
+  border-color: #167352;
+  background: #eef9f3;
+  color: #125039;
+}
+.sources input {
+  margin: 0;
+  width: 16px;
+  height: 16px;
+  accent-color: #167352;
+  padding: 0;
+}
+.sources small {
+  margin-left: auto;
+  font-size: 11px;
+  letter-spacing: 0;
+}
+.checkout .route {
+  gap: 6px;
+  justify-content: center;
+  font-size: 13px;
+  padding: 13px 5px;
+}
+.checkout .route svg {
+  width: 16px;
+  flex-shrink: 0;
+}
+.checkout p,
+.person span {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}

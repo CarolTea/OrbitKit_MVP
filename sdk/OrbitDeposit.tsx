@@ -11,7 +11,7 @@ export function OrbitDeposit({
     <iframe
       title="OrbitKit deposit"
       width="100%"
-      height={620}
+      height={760}
       style={{ border: 0 }}
       src={new URL("/?pay=" + encodeURIComponent(sessionId), origin).href}
     />

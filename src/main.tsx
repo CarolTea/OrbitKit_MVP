@@ -1,3 +1,5 @@
+import { routes } from "../sdk/routes.js";
+import type { Source } from "../sdk";
 import React, { useState, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -114,7 +116,15 @@ function Checkout({
   const url = location.origin + "/?pay=" + row.id;
   const demo = row.mode === "Sandbox",
     done = row.status === "Settled";
-  const pending = "arc:" + row.id;
+  const pending = "orbit:pending:" + row.id;
+  const saved = localStorage.getItem(pending);
+  const legacy = localStorage.getItem("arc:" + row.id);
+  const [choice, choose] = useState<Source>(() =>
+    saved ? JSON.parse(saved).source : "arc",
+  );
+  const source = row.source ?? (legacy ? "arc" : choice);
+  const route = routes[source];
+  const hash = row.sourceTx ?? row.arc;
   useEffect(() => {
     QRCode.toDataURL(url, { margin: 1, width: 160 }).then(Q);
   }, [url]);
@@ -122,28 +132,48 @@ function Checkout({
     B(true);
     try {
       if (demo) {
-        const r = await api.simulate(row.id);
+        const r = await api.simulate(row.id, source);
         N(
           r.fresh
             ? "Simulated credit recorded."
             : "Duplicate ignored. Balance unchanged.",
         );
       } else {
-        let h = localStorage.getItem(pending);
+        let h: string | undefined = saved ? JSON.parse(saved).hash : legacy;
         if (!h) {
-          if (!(window as any).ethereum)
-            throw Error("Open this checkout in an EVM wallet browser.");
-          const { pay } = await import("../sdk/arc");
-          h = await pay(row, (window as any).ethereum, N);
-          localStorage.setItem(pending, h);
+          const wallet = window as any;
+          if (source === "solana" && !(wallet.phantom?.solana ?? wallet.solana))
+            throw Error("Open in Phantom with Solana Devnet enabled.");
+          if (source !== "solana" && !wallet.ethereum)
+            throw Error("Open in an EVM wallet browser.");
+          N("Checking Stellar and Circle fees…");
+          await api.preflight(row.id, source);
+          N("Connect your wallet");
+          if (source === "solana") {
+            wallet.Buffer ??= (await import("buffer")).Buffer;
+            h = await (
+              await import("../sdk/solana")
+            ).pay(row, wallet.phantom?.solana ?? wallet.solana, N);
+          } else {
+            h = await (
+              await import("../sdk/arc")
+            ).pay(row, wallet.ethereum, N, undefined, source);
+          }
+          localStorage.setItem(pending, JSON.stringify({ source, hash: h }));
         }
-        await api.track(row.id, h);
+        await api.track(row.id, h, source);
         localStorage.removeItem(pending);
+        localStorage.removeItem("arc:" + row.id);
         N("");
       }
       await refresh();
     } catch (e: any) {
-      N(e.message.slice(0, 220));
+      N(
+        String(e.shortMessage || e.message || "Wallet request failed").slice(
+          0,
+          220,
+        ),
+      );
     } finally {
       B(false);
     }
@@ -157,8 +187,29 @@ function Checkout({
       <h1>
         {fmt(row.units)} <em>USDC</em>
       </h1>
+      {row.status === "Awaiting" && !saved && !legacy && (
+        <fieldset className="sources" disabled={busy}>
+          <legend>Pay from</legend>
+          {(Object.keys(routes) as Source[]).map((x) => (
+            <label key={x}>
+              <input
+                type="radio"
+                name="source"
+                value={x}
+                checked={x === source}
+                onChange={() => {
+                  choose(x);
+                  N("");
+                }}
+              />
+              <span>{routes[x].label}</span>
+              <small>{routes[x].gas} gas</small>
+            </label>
+          ))}
+        </fieldset>
+      )}
       <div className="route">
-        <Globe /> Arc Testnet <ArrowRight /> Stellar Testnet
+        <Globe /> {route.label} <ArrowRight /> Stellar Testnet
       </div>
       {window.top !== window.self && (
         <a href={url} target="_blank">
@@ -185,19 +236,29 @@ function Checkout({
       )}
       {!demo && (
         <p>
-          Standard CCTP · zero bridge fee required. Gas extra.{" "}
+          Standard CCTP · zero bridge fee required. Allow {route.gas} for
+          network costs.{" "}
+          {source === "solana"
+            ? "Use Devnet and allow SOL for account rent."
+            : source === "ethereum"
+              ? "Sepolia finality may take several minutes."
+              : ""}{" "}
           <a target="_blank" href="https://faucet.circle.com/">
             Get test USDC ↗
           </a>
         </p>
       )}
-      {row.arc && (
+      {hash && (
         <p>
           <a
-            href={"https://explorer.testnet.arc.io/tx/" + row.arc}
+            href={
+              route.explorer +
+              hash +
+              (source === "solana" ? "?cluster=devnet" : "")
+            }
             target="_blank"
           >
-            Arc burn ↗
+            {route.label} burn ↗
           </a>{" "}
           · {row.status}
         </p>
@@ -220,7 +281,7 @@ function Checkout({
               ? done
                 ? "Replay event"
                 : "Simulate deposit"
-              : localStorage.getItem(pending)
+              : saved || legacy
                 ? "Resume tracking"
                 : "Connect wallet & pay"}
           <ArrowRight />
@@ -232,7 +293,7 @@ function Checkout({
   );
 }
 function App() {
-  const [mode, M] = useState<Session["mode"]>("Testnet"),
+  const [mode, M] = useState<Session["mode"]>("Sandbox"),
     [rows, R] = useState<Session[]>([]),
     [page, P] = useState(0),
     [id, I] = useState(direct || ""),
@@ -369,7 +430,7 @@ function App() {
           {title[page]}
           <a
             className="download"
-            href="https://github.com/CarolTea/OrbitKit_MVP/archive/refs/tags/v0.2.0.zip"
+            href="https://github.com/CarolTea/OrbitKit_MVP/archive/refs/tags/v0.3.0.zip"
           >
             Download source ↓
           </a>
@@ -391,8 +452,8 @@ function App() {
               <h1>{title[page]}</h1>
               <p>
                 {mode === "Sandbox"
-                  ? "Simulated deposits · No funds move"
-                  : "Arc → Stellar · Test USDC only"}
+                  ? "Arc, Ethereum or Solana → Stellar · Simulated"
+                  : "Arc, Ethereum or Solana → Stellar · Test USDC only"}
               </p>
             </div>
             <button className="primary" onClick={() => start()}>
@@ -454,7 +515,7 @@ function App() {
               </p>
               <pre>
                 npm install
-                https://raw.githubusercontent.com/CarolTea/OrbitKit_MVP/v0.2.0/packages/sdk.tgz
+                https://raw.githubusercontent.com/CarolTea/OrbitKit_MVP/v0.3.0/packages/sdk.tgz
               </pre>
               <pre>{`import { OrbitKit } from '@orbitkit/sdk'
 const kit = new OrbitKit({ baseUrl: '${location.origin}', apiKey: process.env.ORBIT_API_KEY })
@@ -485,7 +546,7 @@ console.log(deposit.checkoutUrl)`}</pre>
                 </>
               )}
               <p>
-                <a href="https://github.com/CarolTea/OrbitKit_MVP/archive/refs/tags/v0.2.0.zip">
+                <a href="https://github.com/CarolTea/OrbitKit_MVP/archive/refs/tags/v0.3.0.zip">
                   Download SDK, source and evidence ↓
                 </a>
               </p>
@@ -537,7 +598,16 @@ console.log(deposit.checkoutUrl)`}</pre>
                       <span>
                         {d.customer}
                         <small>
-                          {new Date(d.created).toLocaleTimeString()}
+                          {d.source
+                            ? routes[d.source].label
+                            : d.arc
+                              ? "Arc Testnet"
+                              : "Choose at checkout"}{" "}
+                          ·{" "}
+                          {new Date(d.created).toLocaleTimeString([], {
+                            hour: "2-digit",
+                            minute: "2-digit",
+                          })}
                         </small>
                       </span>
                       <i className={d.status}>{d.status}</i>
@@ -552,7 +622,7 @@ console.log(deposit.checkoutUrl)`}</pre>
           )}
           {page === 0 && (
             <section className="proof">
-              <h3>Testnet evidence</h3>
+              <h3>Arc → Stellar · Testnet evidence</h3>
               <p>
                 Two equal deposits. One Stellar treasury. Replay the saved
                 Circle messages and Stellar events in an isolated ledger.
@@ -610,7 +680,7 @@ console.log(deposit.checkoutUrl)`}</pre>
               <Checkout key={row.id} row={row} refresh={refresh} />
             ) : (
               <>
-                <small>{mode} · Arc → Stellar</small>
+                <small>{mode} · Arc, Ethereum or Solana → Stellar</small>
                 <h2>New deposit</h2>
                 <label>
                   Customer

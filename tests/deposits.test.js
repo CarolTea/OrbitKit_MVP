@@ -41,3 +41,27 @@ test("Two customers, one treasury, replay blocked across sessions", () => {
 });
 test("Webhook signature changes with body", () =>
   assert.notEqual(sign("A", "secret"), sign("B", "secret")));
+
+import { transaction } from "../server/routes.js";
+import bs58 from "bs58";
+const burns = JSON.parse(fs.readFileSync("tests/simulated-burns.json"));
+for (const source of ["ethereum", "solana"]) {
+  test(source + " VM message matches only its own route to Stellar", () => {
+    const d = { ...rows[0], source };
+    assert.equal(validate(burns[source], d), "0".repeat(64));
+    assert.throws(() => validate(burns[source], rows[0]));
+    for (const offset of [4, 8, 44, 76, 108, 140, 152, 184, 216, 312, 380]) {
+      const bytes = Buffer.from(burns[source].slice(2), "hex");
+      bytes[offset] ^= 1;
+      assert.throws(() => validate("0x" + bytes.toString("hex"), d));
+    }
+  });
+}
+test("Solana signatures retain case and cannot be used as EVM hashes", () => {
+  const sig = bs58.encode(Buffer.alloc(64, 17));
+  assert.equal(transaction("solana", sig), sig);
+  assert.throws(() => transaction("ethereum", sig));
+  assert.throws(() => transaction("solana", rows[0].arc));
+  assert.throws(() => transaction("__proto__", sig));
+  assert.equal(transaction("ethereum", rows[0].arc), rows[0].arc);
+});

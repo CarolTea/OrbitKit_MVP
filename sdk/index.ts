@@ -1,3 +1,4 @@
+export type Source = "arc" | "ethereum" | "solana";
 export type Session = {
   id: string;
   mode: "Testnet" | "Sandbox";
@@ -10,6 +11,8 @@ export type Session = {
   target: `0x${string}`;
   status: string;
   created: number;
+  source?: Source;
+  sourceTx?: string;
   arc?: string;
   stellar?: string;
   error?: string;
@@ -37,10 +40,12 @@ export function orbit(url = "", key = "") {
     get: (id: string): Promise<Session> =>
       api("deposits/" + encodeURIComponent(id)),
     list: (): Promise<Session[]> => api("deposits"),
-    simulate: (id: string) =>
-      api("deposits/" + encodeURIComponent(id) + "/simulate", {}),
-    track: (id: string, hash: string) =>
-      api("deposits/" + encodeURIComponent(id) + "/track", { hash }),
+    preflight: (id: string, source: Source) =>
+      api("deposits/" + encodeURIComponent(id) + "/preflight", { source }),
+    simulate: (id: string, source: Source = "arc") =>
+      api("deposits/" + encodeURIComponent(id) + "/simulate", { source }),
+    track: (id: string, hash: string, source: Source = "arc") =>
+      api("deposits/" + encodeURIComponent(id) + "/track", { hash, source }),
     customer: (customer: string): Promise<{ customer: string; mux: number }> =>
       api("customers", { customer }),
     workspace: (): Promise<{ workspaceId: string; key: string }> =>

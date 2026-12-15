@@ -1,10 +1,12 @@
+import { route, transaction } from "./routes.js";
+import { routes } from "../sdk/routes.js";
 import http from "node:http";
 import fs from "node:fs";
 import { randomUUID, randomBytes, createHash } from "node:crypto";
 import { Keypair } from "@stellar/stellar-sdk";
 import { ledger, sign } from "./store.js";
 import { target, hook, mux, key } from "./chain.js";
-import { check, advance, validate, verifyEvents } from "./bridge.js";
+import { checkFee, check, advance, validate, verifyEvents } from "./bridge.js";
 fs.mkdirSync(".private", { recursive: true, mode: 0o700 });
 const { db, list, save, settle } = ledger(".private/orbit.db");
 const base = fs.existsSync(".private/stellar") ? key().publicKey() : null;
@@ -149,7 +151,9 @@ const server = http
         return json({ error: "API key required" }, 401);
       if (resource === "chains")
         return json({
-          route: "Arc Testnet → Stellar Testnet",
+          route: "Arc / Ethereum / Solana → Stellar Testnet",
+          sources: Object.keys(routes),
+          destination: "stellar",
           base,
           admin,
           customers: Object.fromEntries(
@@ -229,21 +233,46 @@ const server = http
         save(row);
         return json(row, 201);
       }
-      if (action === "simulate" && d.mode === "Sandbox") {
-        const fresh = settle({ ...d, nonce: "demo-" + d.id });
-        return json({ fresh });
+      // Reload after reading the request stream so racing POSTs cannot replace a tracked burn.
+      const current = list().find((x) => x.id === id);
+      const source = body.source === undefined ? "arc" : body.source;
+      route(source);
+      if (action === "simulate" && current.mode === "Sandbox") {
+        if (current.status === "Settled") return json({ fresh: false });
+        return json({
+          fresh: settle({ ...current, source, nonce: "demo-" + id }),
+        });
       }
       if (
-        action === "track" &&
-        d.mode === "Testnet" &&
-        d.status === "Awaiting" &&
-        /^0x[0-9a-fA-F]{64}$/.test(body.hash)
+        current.mode === "Testnet" &&
+        current.status === "Awaiting" &&
+        action === "preflight"
       ) {
-        const arc = body.hash.toLowerCase();
-        if (list().some((x) => x.arc === arc))
+        await Promise.all([checkFee(source), check()]);
+        return json({ source, bridgeFee: 0 });
+      }
+      if (action === "track" && current.mode === "Testnet") {
+        const sourceTx = transaction(source, body.hash);
+        if (current.status !== "Awaiting") {
+          if (current.source === source && current.sourceTx === sourceTx)
+            return json({ source, sourceTx });
+          throw Error("Already tracking a different payment");
+        }
+        if (
+          list().some(
+            (x) =>
+              (x.source ?? "arc") === source &&
+              (x.sourceTx ?? x.arc) === sourceTx,
+          )
+        )
           throw Error("Burn already tracked");
-        save({ ...d, arc, status: "Attesting" });
-        return json({ arc });
+        const info = {
+          source,
+          sourceTx,
+          ...(source === "arc" ? { arc: sourceTx } : {}),
+        };
+        save({ ...current, ...info, status: "Attesting" });
+        return json(info);
       }
       throw Error("Unsupported action");
     } catch (e) {

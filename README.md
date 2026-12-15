@@ -1,6 +1,16 @@
 # OrbitKit
 
-USDC deposit links for Stellar apps. One treasury can receive payments for multiple customers from Arc Testnet using Circle CCTP V2. The demo identifies recipients by their Stellar muxed ID, even when amounts match.
+**One payment link. Three ways to pay. One Stellar treasury.**
+
+Create a USDC deposit in your app. The payer chooses Arc Testnet, Ethereum Sepolia or Solana Devnet at checkout. OrbitKit uses Circle CCTP V2 and a Stellar muxed ID to reconcile the payment with the customer. The destination is always Stellar Testnet. This lets users bring USDC they already hold on supported networks. Fiat purchases and payouts are outside this prototype.
+
+| Source | Wallet and network costs | Validation so far |
+|---|---|---|
+| Arc Testnet | EVM wallet, USDC | Two public Testnet settlements with Stellar receipts |
+| Ethereum Sepolia | EVM wallet, Sepolia ETH | Local Anvil fork of Sepolia, approval and burn validated |
+| Solana Devnet | Phantom-compatible wallet, Devnet SOL for gas and rent | Local LiteSVM execution with Circle programs and accounts copied from Devnet |
+
+The two local VM tests produced pre-attestation messages for 1 USDC to the same muxed address. [Test fixtures](tests/simulated-burns.json) are separate from [public receipts](evidence/deposits.json). Public end-to-end settlement from Ethereum and Solana remains unverified. Sandbox simulates all three routes without a wallet.
 
 **Stellar Hacks · Full Orbit | Testnet prototype | Node.js 24.5+**
 
@@ -11,7 +21,7 @@ USDC deposit links for Stellar apps. One treasury can receive payments for multi
 Run this command from a trusted project folder with Node.js 24.5+ and npm.
 
 ```sh
-npx --yes https://raw.githubusercontent.com/CarolTea/OrbitKit_MVP/v0.2.0/packages/console.tgz
+npx --yes https://raw.githubusercontent.com/CarolTea/OrbitKit_MVP/v0.3.0/packages/console.tgz
 ```
 
 Open http://127.0.0.1:4173 and select **Customers → Add customer**. Use an opaque customer reference. In **Sandbox**, click the customer to create a payment link. No wallet or account is required. Links on 127.0.0.1 work on this device only. The console stores its database and optional Testnet key under `.orbitkit/.private` in the current directory. Keep that directory private. Restart from the same directory to reuse it.
@@ -29,7 +39,7 @@ npm start
 
 Open http://127.0.0.1:4173. Click **Verify recorded deposits** to replay the two saved message and event pairs and try each credit twice. The check uses a separate in-memory database. A fresh install starts with an empty operational ledger.
 
-For a wallet-free demo, select **Sandbox → New deposit → Create payment link → Simulate deposit**. Replay the event, close the dialog and confirm the balance stayed the same. Repeat for João. Sandbox data is synthetic and kept separate from Testnet. The QR code opens the same checkout URL, so another device must have access to the server.
+For a wallet-free demo, select **Sandbox → New deposit → Create payment link → Simulate deposit**. Replay the event, close the dialog and confirm the balance stayed the same. Repeat for João and Maria, selecting a different network each time. Open Deposits to compare origins and customer IDs. Sandbox data is synthetic and kept separate from Testnet. The QR code opens the same checkout URL, so another device must have access to the server.
 
 ## Verify the on-chain run
 
@@ -45,20 +55,20 @@ Run `npm run verify` to query Circle Iris and Stellar RPC directly while these t
 ## Run a fresh cross-chain deposit
 
 1. Stop the app, run `npm run setup`, then `npm start`. Setup creates a disposable Stellar key in .private/stellar, requests Friendbot XLM and opens the Circle USDC trustline. Keep the entire .private directory local.
-2. Fund an **Arc Testnet** browser wallet with free test USDC from [Circle Faucet](https://faucet.circle.com). Leave some for Arc gas. Use only test keys.
-3. Select Testnet and create a 1 USDC link for Ana. Open the checkout with an injected EVM wallet, approve the allowance if prompted and confirm the burn. Keep the tab open until the hash is recorded. No second burn is needed once a hash exists.
+2. Fund the chosen network with test USDC from [Circle Faucet](https://faucet.circle.com). Allow extra USDC on Arc, ETH on Sepolia or [SOL on Devnet](https://faucet.solana.com). Use only test keys.
+3. Select Testnet and create a 1 USDC link for Ana. Select the source at checkout. For Arc or Ethereum use an injected EVM wallet and approve the allowance if prompted. For Solana use Phantom in Devnet mode with USDC in the associated token account. Confirm one burn per session. Keep the tab open until the hash is recorded. No second burn is needed once a hash exists.
 4. The server polls Iris every eight seconds and signs the Stellar mint with the local test account. Compare the two network links after settlement. Repeat with João.
 5. For a headless run, a pre-funded disposable Arc Testnet key may instead be stored locally in .private/arc (0x hex, mode 600). Run `node --use-env-proxy --use-system-ca server/arc-proof.ts Ana` once per intended 1 USDC transfer. This script signs and sends immediately.
 
-Only the Arc Testnet → Stellar Testnet route and zero-fee Standard burns are enabled. Amounts range from 0.001 to 100 test USDC with up to six decimal places. Gas is separate. No custom Soroban deployment is required.
+The checkout checks that Circle offers a zero-fee Standard burn for the chosen route before signing. Network finality varies. A session is for one payer. Opening the same link in multiple wallets and signing twice can burn twice even though the ledger credits only once. Amounts range from 0.001 to 100 test USDC with up to six decimal places. Gas is separate. No custom Soroban deployment is required.
 
 ## Integrate
 
 Keep the console running. In another terminal inside your app install the SDK. The second package is optional for apps using React 18+.
 
 ```sh
-npm install https://raw.githubusercontent.com/CarolTea/OrbitKit_MVP/v0.2.0/packages/sdk.tgz
-npm install https://raw.githubusercontent.com/CarolTea/OrbitKit_MVP/v0.2.0/packages/react.tgz
+npm install https://raw.githubusercontent.com/CarolTea/OrbitKit_MVP/v0.3.0/packages/sdk.tgz
+npm install https://raw.githubusercontent.com/CarolTea/OrbitKit_MVP/v0.3.0/packages/react.tgz
 ```
 
 Save this as `deposit.mjs` and run `node deposit.mjs` on your backend.
@@ -90,10 +100,13 @@ Use **Developers → Create workspace key** as operator. Save the key on your ba
 | POST | /v1/deposits | JSON containing customer, units and mode |
 | GET | /v1/deposits | List workspace sessions |
 | GET | /v1/deposits/:id | Read checkout state |
-| POST | /v1/deposits/:id/track | Attach the Arc burn hash as JSON field hash |
+| POST | /v1/deposits/:id/preflight | Check trustline and Standard fees for source |
+| POST | /v1/deposits/:id/track | Send source and hash (case-sensitive base58 signature for Solana, 0x hash for EVM) |
 | POST | /v1/deposits/:id/simulate | Sandbox credit or replay with empty JSON object |
 | GET | /v1/chains | Testnet configuration |
 | GET | /v1/proof | Verify stored examples in isolation |
+
+Use `arc`, `ethereum` or `solana` as the source for simulation, preflight and tracking. Legacy requests default to Arc. A settled webhook includes `source`, `destination` and, on Testnet, `sourceTx` and `stellar`.
 
 Set WEBHOOK_URL and WEBHOOK_SECRET together for an optional, trusted endpoint. Verify X-Orbit-Signature as the hex HMAC-SHA256 of the raw JSON body. Deduplicate by event id, check mode and ignore Sandbox events in any live integration. The SQLite outbox retries until a 2xx response. Delivery is at least once.
 
@@ -103,6 +116,6 @@ The same Stellar forwarder is used for mintRecipient and destinationCaller. The 
 
 This MVP assumes a trusted single operator, one worker and a shared treasury and webhook. Workspace keys separate customer lists and deposit history. It lacks production tenant isolation, production key management, full handling of wrong hashes or externally completed mints, independent verification of source order ownership and automatic remediation of failed submissions. If a transfer stalls, inspect the recorded hashes and Circle status before taking action. Never reburn to recover a pending transfer. Muxed IDs are public and share one balance. They do not create separate wallets. No mainnet, fiat PIX or exchange services are included.
 
-Optional browser test after starting the server: `npx playwright install chromium` then `node tests/browser.mjs`. It adds one Sandbox session. Set CHROMIUM to use a system executable. The independent `npm run proof` exercise uses Friendbot XLM and requires setup. It does not perform a CCTP transfer.
+Optional browser test after starting the server: `npx playwright install chromium` then `node tests/browser.mjs`. It adds three Sandbox sessions. Run `node tests/wallet.mjs` to check mocked wallet rejection on mobile without broadcasting. Set CHROMIUM to use a system executable. The independent `npm run proof` exercise uses Friendbot XLM and requires setup. It does not perform a CCTP transfer.
 
 [Circle Stellar integration](https://developers.circle.com/cctp/references/stellar) · [Circle quickstart](https://developers.circle.com/cctp/quickstarts/transfer-usdc-stellar-arc) · [Stellar muxed accounts](https://developers.stellar.org/docs/build/guides/transactions/pooled-accounts-muxed-accounts-memos)

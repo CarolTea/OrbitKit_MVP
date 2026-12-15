@@ -19,6 +19,9 @@ export function ledger(file) {
       units: d.units,
       asset: "USDC",
       mux: d.mux,
+      source: d.source ?? "arc",
+      sourceTx: d.sourceTx ?? d.arc,
+      destination: "stellar",
       arc: d.arc,
       stellar: d.stellar,
     };

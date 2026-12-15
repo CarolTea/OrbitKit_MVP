@@ -51,5 +51,21 @@ test(
     assert.equal((await checkout.simulate(d.id)).fresh, true);
     assert.equal((await checkout.simulate(d.id)).fresh, false);
     assert.equal((await sdk.getDeposit(d.id)).status, "Settled");
+    assert.equal((await first.config()).destination, "stellar");
+    for (const source of ["ethereum", "solana"]) {
+      const deposit = await sdk.createDeposit({
+        customerId: "abc",
+        amount: "1.000001",
+      });
+      await assert.rejects(
+        checkout.simulate(deposit.id, "unknown"),
+        /Unsupported source/,
+      );
+      assert.equal((await checkout.simulate(deposit.id, source)).fresh, true);
+      assert.equal((await checkout.simulate(deposit.id, "arc")).fresh, false);
+      const paid = await sdk.getDeposit(deposit.id);
+      assert.equal(paid.source, source);
+      assert.equal(paid.address, d.address);
+    }
   },
 );

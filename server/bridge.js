@@ -1,3 +1,4 @@
+import { route, transaction } from "./routes.js";
 import * as S from "@stellar/stellar-sdk";
 import {
   hook,
@@ -25,7 +26,11 @@ export async function check() {
     Number(b.limit) - Number(b.balance) - Number(b.buying_liabilities) < 100
   )
     throw Error("Check Stellar USDC trustline");
-  const fees = await request(iris + "/burn/USDC/fees/26/27");
+}
+export async function checkFee(source) {
+  const fees = await request(
+    iris + "/burn/USDC/fees/" + route(source).domain + "/27",
+  );
   if (
     !fees.some(
       (f) => f.finalityThreshold === 2000 && Number(f.minimumFee) === 0,
@@ -34,20 +39,23 @@ export async function check() {
     throw Error("Demo requires zero Standard fee");
 }
 export function validate(message, d) {
+  const origin = route(d.source ?? "arc");
   const raw = Buffer.from(message.slice(2), "hex");
   // Circle CCTP v2 header (148 bytes), followed by BurnMessage v2.
   const bytes = (offset) => hex(raw.subarray(offset, offset + 32));
   if (
     raw.length !== 376 + hook(d.address).length / 2 ||
     raw.readUInt32BE(0) !== 1 ||
-    raw.readUInt32BE(4) !== 26 ||
+    raw.readUInt32BE(4) !== origin.domain ||
     raw.readUInt32BE(8) !== 27 ||
-    bytes(44) !==
-      "8fe6b999dc680ccfdd5bf7eb0974218be2542daa".padStart(64, "0") ||
+    bytes(44) !== origin.senderHex ||
+    bytes(76) !==
+      "da6f9ee0786c812344d82817ef19b648b4af120f8bd10bf658e6b99eacff24b8" ||
+    raw.readUInt32BE(140) !== 2000 ||
+    raw.readUInt32BE(148) !== 1 ||
     bytes(108) !== target ||
     bytes(184) !== target ||
-    bytes(152) !==
-      "3600000000000000000000000000000000000000".padStart(64, "0") ||
+    bytes(152) !== origin.tokenHex ||
     BigInt("0x" + bytes(216)) !== BigInt(d.units) ||
     BigInt("0x" + bytes(312)) !== 0n ||
     hex(raw.subarray(376)) !== hook(d.address)
@@ -107,16 +115,23 @@ export async function advance(d, save, settle) {
     verifyEvents(r.events, d);
     return settle(d);
   }
+  const source = d.source ?? "arc";
+  const hash = transaction(source, d.sourceTx ?? d.arc);
   const { messages, sourceTxHash } = await request(
-    iris + "/messages/26?transactionHash=" + d.arc,
+    iris + "/messages/" + route(source).domain + "?transactionHash=" + hash,
   );
-  if (sourceTxHash && sourceTxHash.toLowerCase() !== d.arc)
+  if (sourceTxHash && transaction(source, sourceTxHash) !== hash)
     throw Error("Source hash mismatch");
   const msg = messages?.find(
     (m) => m.status === "complete" && m.attestation?.startsWith("0x"),
   );
   if (!msg) return;
   d.nonce = validate(msg.message, d);
+  if (
+    /^0+$/.test(d.nonce) ||
+    Buffer.from(msg.message.slice(2), "hex").readUInt32BE(144) < 2000
+  )
+    throw Error("Awaiting finalized attestation");
   const tx = await prepare(
     key(),
     new S.Contract(forwarder).call(

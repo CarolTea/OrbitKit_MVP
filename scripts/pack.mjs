@@ -31,7 +31,7 @@ for (const [name, entry] of [
   fs.mkdirSync(dir);
   const manifest = {
     name: "@orbitkit/" + name,
-    version: "0.2.0",
+    version: "0.3.0",
     type: "module",
     license: "ISC",
     repository: "github:CarolTea/OrbitKit_MVP",
@@ -51,6 +51,8 @@ for (const [name, entry] of [
       "dist/index.html",
       "dist/assets",
       "server/app.js",
+      "server/routes.js",
+      "sdk/routes.js",
       "server/bridge.js",
       "server/setup.js",
       "server/store.js",
@@ -63,13 +65,13 @@ for (const [name, entry] of [
     Object.assign(manifest, {
       bin: { orbitkit: "cli.js" },
       engines: { node: ">=24.5.0" },
-      dependencies: { "@stellar/stellar-sdk": "17.5.0" },
+      dependencies: { "@stellar/stellar-sdk": "17.5.0", bs58: "6.0.0" },
     });
   }
   fs.writeFileSync(dir + "/package.json", JSON.stringify(manifest, null, 2));
   run("npm", ["pack", "--silent"], dir);
   fs.renameSync(
-    dir + "/orbitkit-" + name + "-0.2.0.tgz",
+    dir + "/orbitkit-" + name + "-0.3.0.tgz",
     "artifacts/" + name + ".tgz",
   );
 }

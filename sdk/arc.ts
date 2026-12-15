@@ -8,9 +8,8 @@ import {
   type Address,
   type Hex,
 } from "viem";
-import { arcTestnet as chain } from "viem/chains";
-export const token: Address = "0x3600000000000000000000000000000000000000";
-export const messenger: Address = "0x8fe6b999dc680ccfdd5bf7eb0974218be2542daa";
+import { arcTestnet, sepolia } from "viem/chains";
+import { routes } from "./routes.js";
 const abi = parseAbi([
   "function depositForBurnWithHook(uint256,uint32,bytes32,address,bytes32,uint256,uint32,bytes)",
 ]);
@@ -19,8 +18,17 @@ export async function pay(
   provider: any,
   notify: (s: string) => void,
   accountOverride?: any,
+  source: "arc" | "ethereum" = "arc",
 ) {
-  const client = createPublicClient({ chain, transport: http() });
+  const chain = source === "arc" ? arcTestnet : sepolia;
+  const { token, messenger } = routes[source] as {
+    token: Address;
+    messenger: Address;
+  };
+  const client = createPublicClient({
+    chain,
+    transport: provider ? custom(provider) : http(),
+  });
   const wallet = createWalletClient({
     chain,
     transport: provider ? custom(provider) : http(),
@@ -35,12 +43,15 @@ export async function pay(
       await wallet.switchChain({ id: chain.id });
     }
   }
+  if (!accountOverride && (await wallet.getChainId()) !== chain.id)
+    throw Error("Switch wallet to " + routes[source].label);
   const account = accountOverride ?? (await wallet.getAddresses())[0];
   const address = accountOverride?.address ?? account;
   const value = BigInt(session.units);
   const confirm = async (hash: Hex) => {
     const r = await client.waitForTransactionReceipt({ hash });
-    if (r.status !== "success") throw Error("Arc transaction reverted");
+    if (r.status !== "success")
+      throw Error(routes[source].label + " transaction reverted");
   };
   if (
     (await client.readContract({
@@ -48,10 +59,13 @@ export async function pay(
       abi: erc20Abi,
       functionName: "balanceOf",
       args: [address],
-    })) <= value
+    })) <
+    value + (source === "arc" ? 1n : 0n)
   )
     throw Error(
-      "Get Arc Testnet USDC from faucet.circle.com. Leave some USDC for gas.",
+      "Get test USDC from faucet.circle.com and leave " +
+        routes[source].gas +
+        " for gas.",
     );
   const allowance = await client.readContract({
     address: token,
@@ -71,7 +85,7 @@ export async function pay(
       }),
     );
   }
-  notify("Confirm the Arc Testnet burn");
+  notify("Confirm the " + routes[source].label + " burn");
   const { request } = await client.simulateContract({
     account,
     address: messenger,
