@@ -3,8 +3,8 @@ import { createHash, randomBytes, randomUUID } from "node:crypto";
 import postgres from "npm:postgres@3.4.7";
 import * as S from "@stellar/stellar-sdk";
 import {
-  hook,
-  mux,
+  destination,
+  checkSmart,
   target,
   request,
   issuer,
@@ -210,6 +210,8 @@ async function handle(req) {
     } catch {
       fail(400, "Unknown network");
     }
+    if (d.treasury === "smart" && source !== "arc")
+      fail(400, "Smart Treasury requires Arc");
     if (action === "simulate" && d.mode === "Sandbox")
       return json({
         fresh: await settle({ ...d, source, nonce: "demo-" + id }),
@@ -219,7 +221,9 @@ async function handle(req) {
       await limit("pre:" + id, 6);
       await Promise.all([
         checkFee(source),
-        check(S.Keypair.fromPublicKey(d.base)),
+        d.treasury === "smart"
+          ? checkSmart()
+          : check(S.Keypair.fromPublicKey(d.base)),
       ]);
       return json({ source, bridgeFee: 0 });
     }
@@ -280,6 +284,11 @@ async function handle(req) {
     fail(405, "Unsupported request");
   const { customer, units, mode } = body;
   if (
+    body.treasury !== undefined &&
+    !["classic", "smart"].includes(body.treasury)
+  )
+    fail(400, "Invalid treasury");
+  if (
     typeof customer !== "string" ||
     !/^[\p{L}\p{N}][\p{L}\p{N} ._@-]{0,63}$/u.test(customer) ||
     customer.trim() !== customer
@@ -304,17 +313,17 @@ async function handle(req) {
     mode === "Testnet"
       ? base
       : S.Keypair.fromRawEd25519Seed(Buffer.alloc(32, 8)).publicKey();
-  const address = mux(treasury, c.mux);
+
   const d = {
     id: randomUUID(),
     customer,
     units,
     mode,
-    address,
+    ...destination(treasury, c.mux, body.treasury),
     mux: c.mux,
-    base: treasury,
+
     target: "0x" + target,
-    hook: "0x" + hook(address),
+
     status: "Awaiting",
     created: Date.now(),
   };

@@ -3,6 +3,10 @@ import { route, transaction } from "./routes.js";
 import * as S from "@stellar/stellar-sdk";
 import {
   hook,
+  smartHook,
+  router,
+  vault,
+  smartAddress,
   target,
   forwarder,
   asset,
@@ -42,10 +46,20 @@ export async function checkFee(source) {
 export function validate(message, d) {
   const origin = route(d.source ?? "arc");
   const raw = Buffer.from(message.slice(2), "hex");
+  const smart = d.treasury === "smart";
+  if (
+    smart &&
+    (d.source !== "arc" ||
+      d.base !== vault ||
+      d.router !== router ||
+      d.address !== smartAddress(d.mux))
+  )
+    throw Error("Message does not match deposit");
+  const payload = smart ? smartHook(d.address) : hook(d.address);
   // Circle CCTP v2 header (148 bytes), followed by BurnMessage v2.
   const bytes = (offset) => hex(raw.subarray(offset, offset + 32));
   if (
-    raw.length !== 376 + hook(d.address).length / 2 ||
+    raw.length !== 376 + payload.length / 2 ||
     raw.readUInt32BE(0) !== 1 ||
     raw.readUInt32BE(4) !== origin.domain ||
     raw.readUInt32BE(8) !== 27 ||
@@ -59,7 +73,7 @@ export function validate(message, d) {
     bytes(152) !== origin.tokenHex ||
     BigInt("0x" + bytes(216)) !== BigInt(d.units) ||
     BigInt("0x" + bytes(312)) !== 0n ||
-    hex(raw.subarray(376)) !== hook(d.address)
+    hex(raw.subarray(376)) !== payload
   )
     throw Error("Message does not match deposit");
   return bytes(12);
@@ -77,11 +91,19 @@ export function verifyEvents(events, d) {
     }));
   const amount = BigInt(d.units) * 10n;
   const sac = asset.contractId(network);
+  const smart = d.treasury === "smart";
+  if (
+    smart &&
+    (d.base !== vault ||
+      d.router !== router ||
+      d.address !== smartAddress(d.mux))
+  )
+    throw Error("Wrong smart destination");
   const mint = rows.some(
     (e) =>
       e.contract === forwarder &&
       e.topics[0] === "mint_and_forward" &&
-      e.data.forward_recipient === d.address &&
+      e.data.forward_recipient === (smart ? router : d.address) &&
       e.data.token === sac &&
       e.data.amount === amount,
   );
@@ -89,7 +111,7 @@ export function verifyEvents(events, d) {
     (e) =>
       e.contract === sac &&
       e.topics[0] === "transfer" &&
-      e.topics[1] === forwarder &&
+      e.topics[1] === (smart ? router : forwarder) &&
       e.topics[2] === d.base &&
       e.data.to_muxed_id === BigInt(d.mux) &&
       e.data.amount === amount,
@@ -147,11 +169,17 @@ export async function advance(d, save, settle, signer) {
     throw Error("Awaiting finalized attestation");
   const tx = await prepare(
     signer ?? key(),
-    new S.Contract(forwarder).call(
-      "mint_and_forward",
+    new S.Contract(d.treasury === "smart" ? router : forwarder).call(
+      d.treasury === "smart" ? "settle" : "mint_and_forward",
       ...[msg.message, msg.attestation].map((x) =>
         S.xdr.ScVal.scvBytes(Buffer.from(x.slice(2), "hex")),
       ),
+      ...(d.treasury === "smart"
+        ? [
+            new S.Address(d.address).toScVal(),
+            S.nativeToScVal(BigInt(d.units) * 10n, { type: "i128" }),
+          ]
+        : []),
     ),
   );
   d.stellar = hex(tx.hash());

@@ -76,3 +76,65 @@ export async function wait(hash) {
   }
   throw Error("Check pending transaction " + hash);
 }
+
+// Protocol 30 testnet deployment. Only the C address goes to Circle.
+// The attested suffix binds the final W address to this deposit.
+export const vault = "CD5MPMCUOFCBVZ3B5ZCBQAO7O6NWSTJPIS46JIVVNSIPG6DPUCRJHEMP";
+export const router =
+  "CDADBUDHQBPGNV3GXEASLSTENJRZ7IJWVSL7Z5APYA3LF3FETZE3JDZY";
+export function smartAddress(id) {
+  if (!Number.isSafeInteger(id) || id < 1) throw Error("Invalid mux ID");
+  const bytes = Buffer.alloc(40);
+  bytes.set(S.StrKey.decodeContract(vault));
+  bytes.writeBigUInt64BE(BigInt(id), 32);
+  return S.StrKey.encodeMuxedContract(bytes);
+}
+export function smartHook(address) {
+  if (
+    !S.StrKey.isValidMuxedContract(address) ||
+    !Buffer.from(S.StrKey.decodeMuxedContract(address))
+      .subarray(0, 32)
+      .equals(Buffer.from(S.StrKey.decodeContract(vault)))
+  )
+    throw Error("Invalid vault");
+  const header = Buffer.alloc(32);
+  header.writeUInt32BE(router.length, 28);
+  return hex(Buffer.concat([header, Buffer.from(router + address)]));
+}
+export function destination(base, id, treasury = "classic") {
+  if (treasury === "smart") {
+    const address = smartAddress(id);
+    return {
+      treasury,
+      router,
+      base: vault,
+      address,
+      hook: "0x" + smartHook(address),
+    };
+  }
+  if (treasury !== "classic") throw Error("Invalid treasury");
+  const address = mux(base, id);
+  return { base, address, hook: "0x" + hook(address) };
+}
+export async function checkSmart() {
+  const pinned = [
+    "87e7758d73a8b4bef574bb10d3e76874503bf02d44fddec792b10978dc225423",
+    "d6f0650d1ba1129f03e38830df37e95bca770971d861a97811a6995753455dcd",
+  ];
+  const keys = [router, vault].map((c) =>
+    new S.Contract(c).getFootprint().toXDR("base64"),
+  );
+  const r = await rpc("getLedgerEntries", { keys });
+  keys.forEach((key, i) => {
+    const row = r.entries.find((e) => e.key === key);
+    if (
+      !row ||
+      row.liveUntilLedgerSeq <= r.latestLedger + 500 ||
+      hex(
+        S.xdr.LedgerEntryData.fromXDR(row.xdr, "base64").contractData.val
+          .instance.executable.wasmHash.value,
+      ) !== pinned[i]
+    )
+      throw Error("Smart Treasury unavailable. Do not burn.");
+  });
+}

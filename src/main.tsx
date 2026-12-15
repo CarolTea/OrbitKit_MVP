@@ -188,6 +188,13 @@ function Checkout({
       <small>
         {row.mode} · {demo ? "No funds move" : "Test assets only"}
       </small>
+      {row.treasury === "smart" && (
+        <p>
+          Smart Treasury · Experimental · Arc only
+          <br />
+          Shared test vault · No withdrawals in this demo
+        </p>
+      )}
       <h2>{done ? "Deposit settled" : "Deposit for " + row.customer}</h2>
       <h1>
         {fmt(row.units)} <em>USDC</em>
@@ -195,7 +202,11 @@ function Checkout({
       {row.status === "Awaiting" && !saved && !legacy && (
         <fieldset className="sources" disabled={busy}>
           <legend>Pay from</legend>
-          {(Object.keys(routes) as Source[]).map((x) => (
+          {(
+            (row.treasury === "smart"
+              ? ["arc"]
+              : Object.keys(routes)) as Source[]
+          ).map((x) => (
             <label key={x}>
               <input
                 type="radio"
@@ -391,6 +402,7 @@ function Welcome() {
 }
 
 function App() {
+  const [smart, setSmart] = useState(false);
   const [mode, M] = useState<Session["mode"]>("Sandbox"),
     [rows, R] = useState<Session[]>([]),
     [page, P] = useState(0),
@@ -449,7 +461,12 @@ function App() {
     try {
       if (!/^\d+(\.\d{1,6})?$/.test(val))
         throw Error("Use up to six decimal places.");
-      const d = await api.create(name, Math.round(Number(val) * 1e6), mode);
+      const d = await api.create(
+        name,
+        Math.round(Number(val) * 1e6),
+        mode,
+        smart ? "smart" : undefined,
+      );
       await refresh();
       C(await api.config());
       I(d.id);
@@ -462,6 +479,7 @@ function App() {
   const people = Object.keys(config.customers ?? {});
   const [issued, setIssued] = useState("");
   const start = (x = people[0] ?? "") => {
+    setSmart(false);
     A(x);
     I("new");
     E("");
@@ -533,7 +551,7 @@ function App() {
           {title[page]}
           <a
             className="download"
-            href="https://github.com/CarolTea/OrbitKit_MVP/archive/refs/tags/v0.3.1.zip"
+            href="https://github.com/CarolTea/OrbitKit_MVP/archive/refs/tags/v0.4.0.zip"
           >
             Download source ↓
           </a>
@@ -587,14 +605,18 @@ function App() {
                     {fmt(sum())} <em>USDC</em>
                   </h1>
                   <span>
-                    {mode === "Sandbox"
-                      ? "Sandbox treasury"
-                      : config.base
-                        ? short(config.base)
-                        : "Run orbitkit setup"}{" "}
-                    {mode === "Testnet" && config.base && (
-                      <CopyText value={config.base} />
-                    )}
+                    {paid.some((d) => d.treasury === "smart")
+                      ? "All destinations"
+                      : mode === "Sandbox"
+                        ? "Sandbox treasury"
+                        : config.base
+                          ? short(config.base)
+                          : "Run orbitkit setup"}{" "}
+                    {mode === "Testnet" &&
+                      config.base &&
+                      !paid.some((d) => d.treasury === "smart") && (
+                        <CopyText value={config.base} />
+                      )}
                   </span>
                 </div>
               </div>
@@ -627,7 +649,14 @@ function App() {
                 Create a session server-side. Send the hosted link to your
                 customer.
               </p>
-              <pre>npm install @orbitkitweb3/sdk</pre>
+              <p>
+                For Smart Treasury, add <code>treasury: &quot;smart&quot;</code>{" "}
+                to createDeposit. Arc only.
+              </p>
+              <pre>
+                npm install
+                https://raw.githubusercontent.com/CarolTea/OrbitKit_MVP/v0.4.0/packages/sdk.tgz
+              </pre>
               <pre>{`import { OrbitKit } from '@orbitkitweb3/sdk'
 const kit = new OrbitKit({ baseUrl: '${location.origin}', apiKey: process.env.ORBIT_API_KEY })
 const deposit = await kit.createDeposit({ customerId: 'order-42', amount: '1.00', mode: '${mode}' })
@@ -657,7 +686,7 @@ console.log(deposit.checkoutUrl)`}</pre>
                 </>
               )}
               <p>
-                <a href="https://github.com/CarolTea/OrbitKit_MVP/archive/refs/tags/v0.3.1.zip">
+                <a href="https://github.com/CarolTea/OrbitKit_MVP/archive/refs/tags/v0.4.0.zip">
                   Download SDK, source and evidence ↓
                 </a>
               </p>
@@ -747,6 +776,7 @@ console.log(deposit.checkoutUrl)`}</pre>
                       <Avatar name={d.customer} />
                       <span>
                         {d.customer}
+                        {d.treasury === "smart" ? " · Smart" : ""}
                         <small>
                           {d.source
                             ? routes[d.source].label
@@ -774,8 +804,8 @@ console.log(deposit.checkoutUrl)`}</pre>
             <section className="proof">
               <h3>Stellar Testnet receipts</h3>
               <p>
-                One Stellar treasury. Replay the saved Circle messages and
-                Stellar events in an isolated ledger.
+                Compare account and Smart Treasury receipts. Verify recorded
+                Circle messages and Stellar events in an isolated ledger.
               </p>
               <button onClick={verify} className="primary">
                 Verify recorded deposits <Check />
@@ -783,9 +813,10 @@ console.log(deposit.checkoutUrl)`}</pre>
               {proof.map((p) => (
                 <div className="record" key={p.id}>
                   <b>
+                    {p.treasury === "smart" ? "Smart Treasury" : "Account"} ·{" "}
                     {p.customer} · #{p.mux}
                   </b>{" "}
-                  · {fmt(p.units)} USDC · Duplicate rejected ·{" "}
+                  · {fmt(p.units)} USDC · Unique nonce ·{" "}
                   <a
                     target="_blank"
                     href={
@@ -834,7 +865,9 @@ console.log(deposit.checkoutUrl)`}</pre>
               <Checkout key={row.id} row={row} refresh={refresh} />
             ) : (
               <>
-                <small>{mode} · Arc, Ethereum or Solana → Stellar</small>
+                <small>
+                  {mode} · {smart ? "Arc" : "Arc, Ethereum or Solana"} → Stellar
+                </small>
                 <h2>New deposit</h2>
                 <label>
                   Customer
@@ -852,6 +885,17 @@ console.log(deposit.checkoutUrl)`}</pre>
                     </select>
                   )}
                 </label>
+                <label>
+                  Destination
+                  <select
+                    value={smart ? "smart" : "classic"}
+                    onChange={(e) => setSmart(e.target.value === "smart")}
+                  >
+                    <option value="classic">Stellar account</option>
+                    <option value="smart">Smart Treasury (experimental)</option>
+                  </select>
+                </label>
+                {smart && <p>Arc only · Shared test vault · No withdrawals</p>}
                 <label>
                   Amount in USDC
                   <input

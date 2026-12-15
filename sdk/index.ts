@@ -1,6 +1,8 @@
 export type Source = "arc" | "ethereum" | "solana";
 export type Session = {
   id: string;
+  treasury?: "classic" | "smart";
+  router?: string;
   mode: "Testnet" | "Sandbox";
   customer: string;
   units: number;
@@ -36,7 +38,8 @@ export function orbit(url = "", key = "") {
       customer: string,
       units: number,
       mode: Session["mode"],
-    ): Promise<Session> => api("deposits", { customer, units, mode }),
+      treasury?: Session["treasury"],
+    ): Promise<Session> => api("deposits", { customer, units, mode, treasury }),
     get: (id: string): Promise<Session> =>
       api("deposits/" + encodeURIComponent(id)),
     list: (): Promise<Session[]> => api("deposits"),
@@ -71,16 +74,20 @@ export class OrbitKit {
     customerId,
     amount,
     mode = "Sandbox",
+    treasury,
   }: {
     customerId: string;
     amount: string;
     mode?: Session["mode"];
+    treasury?: Session["treasury"];
   }) {
     if (typeof amount !== "string" || !/^\d{1,3}(\.\d{1,6})?$/.test(amount))
       throw Error("Use a decimal USDC string with up to six decimals");
     const [whole, fraction = ""] = amount.split(".");
     const units = Number(whole) * 1e6 + Number(fraction.padEnd(6, "0"));
-    const session = await this.api.create(customerId, units, mode);
+    const session = await this.api.create(customerId, units, mode, treasury);
+    if (treasury === "smart" && session.treasury !== "smart")
+      throw Error("Upgrade your OrbitKit server for Smart Treasury");
     return { ...session, checkoutUrl: this.origin + "/?pay=" + session.id };
   }
 }

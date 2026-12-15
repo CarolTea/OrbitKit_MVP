@@ -2,11 +2,11 @@
 
 **Your app runs on Stellar. Your customers don’t have to.**
 
-[Landing page](https://orbitkit-stellar.vercel.app/) · [Pitch deck (PDF)](https://drive.google.com/file/d/1qO8SvfQuIiHE_qh-8uTCezOEed6R9fOx/view?usp=drive_link) · [Try the simulation](https://orbitkit-stellar.vercel.app/#demo) · [Hosted console](https://orbitkitweb3.vercel.app/) · [Verify transactions](#verify-the-on-chain-run)
+[Watch the 48-second demo](https://orbitkit-stellar.vercel.app/#video) · [Smart Treasury](#smart-treasury) · [Landing page](https://orbitkit-stellar.vercel.app/) · [Pitch deck (PDF)](https://drive.google.com/file/d/1qO8SvfQuIiHE_qh-8uTCezOEed6R9fOx/view?usp=drive_link) · [Try the simulation](https://orbitkit-stellar.vercel.app/#demo) · [Hosted console](https://orbitkitweb3.vercel.app/) · [Verify transactions](#verify-the-on-chain-run)
 
 **Stellar Hacks · Full Orbit · Testnet MVP**
 
-Create a USDC deposit in your app. The payer chooses Arc Testnet, Ethereum Sepolia or Solana Devnet at checkout. OrbitKit uses Circle CCTP V2 and a Stellar muxed ID to reconcile the payment with the customer. The destination is always Stellar Testnet. This lets users bring USDC they already hold on supported networks. Fiat purchases and payouts are outside this prototype.
+Choose a Stellar account or an experimental Soroban vault. For account deposits the payer chooses Arc Testnet, Ethereum Sepolia or Solana Devnet at checkout. OrbitKit uses Circle CCTP V2 and a Stellar muxed ID to reconcile the payment with the customer. The destination is always Stellar Testnet. This lets users bring USDC they already hold on supported networks. Fiat purchases and payouts are outside this prototype.
 
 | Source | Wallet and network costs | Original local run · Stellar receipts |
 |---|---|---|
@@ -18,10 +18,12 @@ Create a USDC deposit in your app. The payer chooses Arc Testnet, Ethereum Sepol
 
 ## Quick start
 
+The commands below use the GitHub v0.4.0 packages for Smart Treasury. The older npm registry release supports standard deposits.
+
 With Node.js 24.5+ and npm, run the local console in a trusted folder.
 
 ```sh
-npx --yes @orbitkitweb3/console
+npx --yes https://raw.githubusercontent.com/CarolTea/OrbitKit_MVP/v0.4.0/packages/console.tgz
 ```
 
 Open http://127.0.0.1:4173 and choose **Sandbox**. [Run the walkthrough](#start-without-cloning), [integrate the SDK](#integrate) or [build from source](#run-from-source).
@@ -52,11 +54,36 @@ We encountered the funding problem while building PigFi on Stellar. **Carol Tava
 
 ![OrbitKit showing two deposits of one USDC](evidence/console.png)
 
+## Smart Treasury
+
+**Experimental, Arc Testnet only.** In version 0.4.0, choose **New deposit → Destination → Smart Treasury**. The default remains a Stellar account. Both modes are free to try. Sandbox simulates the checkout. For an actual test transfer choose Testnet and use only faucet USDC. The vault is shared and controlled by the test operator.
+
+After initializing the backend SDK as described [below](#use-the-hosted-api), request a smart deposit with
+
+```js
+const smart = await kit.createDeposit({
+  customerId: 'user-42', amount: '1.00',
+  treasury: 'smart', mode: 'Sandbox'
+})
+console.log(smart.checkoutUrl)
+```
+
+Two Arc burns reached the **same router and same vault**. The router reads the W address covered by Circle’s attestation and forwards only the newly received amount. The SDK returns a customer reference and the app reconciles the Stellar event.
+
+| Demo customer | Muxed contract ID | Test USDC | Arc Testnet | Stellar Testnet | Evidence |
+|---|---:|---:|---|---|---|
+| João | 102 | 1.00 | [Burn](https://explorer.testnet.arc.io/tx/0x04faf0718e0310b1811573b4a937c8a5bea9e1c5c9406dd3d3845b468d26df17) | [Ledger 6268415](https://stellar.expert/explorer/testnet/tx/0129a49f47639daa9ef615b116b732b6e40453c535801136d9b454c8c04e288e) | [JSON](evidence/smart/102.json) |
+| Maria | 103 | 1.00 | [Burn](https://explorer.testnet.arc.io/tx/0x41993583b3e9e02f7e93a0a894446adf82e54e2f19833fbafc22cb44fe3e2040) | [Ledger 6268418](https://stellar.expert/explorer/testnet/tx/4c7d166ffa66e1219b274323704aaef5194426ff51daac73a435a2f8217402d8) | [JSON](evidence/smart/103.json) |
+
+[Contract source, build instructions and security limits](contracts/README.md) · [Demo video](evidence/OrbitKit-demo.mp4)
+
+The mint and final transfer are atomic inside the Stellar router call. The Arc burn is separate. Direct W forwarding failed in an earlier test. Do not bypass the router or repeat a burn to recover a delay. The proposed Smart Treasury plan would cost $99/month plus 0.1% of settled volume. Neither production plan is for sale.
+
 ## Use the hosted API
 
 Open [OrbitKit Cloud](https://orbitkitweb3.vercel.app/) and select **Create free workspace**. Save the key when it appears. Anyone holding it can access that workspace. The dashboard keeps it in session storage until sign-out or tab closure. Store it in your backend secret manager as `ORBIT_API_KEY`. Use **Developers → Revoke workspace key** to invalidate access permanently.
 
-Install `npm install @orbitkitweb3/sdk` and run this in your backend.
+Install `npm install https://raw.githubusercontent.com/CarolTea/OrbitKit_MVP/v0.4.0/packages/sdk.tgz` and run this in your backend.
 
 ```js
 import { OrbitKit } from '@orbitkitweb3/sdk'
@@ -77,12 +104,12 @@ Use `origin="https://orbitkitweb3.vercel.app"` on the React component. Pass only
 Run this command from a trusted project folder with Node.js 24.5+ and npm.
 
 ```sh
-npx --yes @orbitkitweb3/console
+npx --yes https://raw.githubusercontent.com/CarolTea/OrbitKit_MVP/v0.4.0/packages/console.tgz
 ```
 
 Open http://127.0.0.1:4173 and select **Customers → Add customer**. Use an opaque customer reference. In **Sandbox**, click the customer to create a payment link. No wallet or account is required. Links on 127.0.0.1 work on this device only. The console stores its database and optional Testnet key under `.orbitkit/.private` in the current directory. Keep that directory private. Restart from the same directory to reuse it.
 
-For Testnet stop the console, run the same npx command with ` setup` appended, then restart it. See the funding notes below. The local console uses an independent ledger. [Versioned GitHub archives](https://github.com/CarolTea/OrbitKit_MVP/tree/v0.3.1/packages) are also available.
+For Testnet stop the console, run the same npx command with ` setup` appended, then restart it. See the funding notes below. The local console uses an independent ledger. [Versioned GitHub archives](https://github.com/CarolTea/OrbitKit_MVP/tree/v0.4.0/packages) are also available.
 
 ## Run from source
 
@@ -129,7 +156,7 @@ The checkout checks that Circle offers a zero-fee Standard burn for the chosen r
 For local development keep the console running. For hosted use follow [the hosted guide](#use-the-hosted-api). In another terminal inside your app install the SDK. The second package is optional for apps using React 18+.
 
 ```sh
-npm install @orbitkitweb3/sdk
+npm install https://raw.githubusercontent.com/CarolTea/OrbitKit_MVP/v0.4.0/packages/sdk.tgz
 npm install @orbitkitweb3/react
 ```
 
@@ -159,22 +186,22 @@ Use **Developers → Create workspace key** as operator. Save the key on your ba
 |---|---|---|
 | POST | /v1/workspaces | Operator creates a workspace with an empty JSON object and gets its key once |
 | POST | /v1/customers | Register or look up a customer using JSON with a customer field |
-| POST | /v1/deposits | JSON containing customer, units and mode |
+| POST | /v1/deposits | JSON containing customer, units, mode and optional treasury (classic or smart) |
 | GET | /v1/deposits | List workspace sessions |
 | GET | /v1/deposits/:id | Read checkout state |
-| POST | /v1/deposits/:id/preflight | Check trustline and Standard fees for source |
+| POST | /v1/deposits/:id/preflight | Check account trustline or pinned vault and router, plus Standard fees |
 | POST | /v1/deposits/:id/track | Send source and hash (case-sensitive base58 signature for Solana, 0x hash for EVM) |
 | POST | /v1/deposits/:id/simulate | Sandbox credit or replay with empty JSON object |
 | GET | /v1/chains | Testnet configuration |
 | GET | /v1/proof | Verify stored examples in isolation |
 
-Use `arc`, `ethereum` or `solana` as the source for simulation, preflight and tracking. Legacy requests default to Arc. A settled webhook includes `source`, `destination` and, on Testnet, `sourceTx` and `stellar`.
+For Smart Treasury use only `arc`. For account deposits use `arc`, `ethereum` or `solana` as the source for simulation, preflight and tracking. Legacy requests default to Arc. A settled webhook includes `source`, `destination` and, on Testnet, `sourceTx` and `stellar`.
 
 Set WEBHOOK_URL and WEBHOOK_SECRET together for an optional, trusted endpoint. Verify X-Orbit-Signature as the hex HMAC-SHA256 of the raw JSON body. Deduplicate by event id, check mode and ignore Sandbox events in any live integration. The SQLite outbox retries until a 2xx response. Delivery is at least once.
 
 ## Settlement and scope
 
-The same Stellar forwarder is used for mintRecipient and destinationCaller. The hook contains the full M address. The worker checks the Circle message against the session and verifies both mint_and_forward and the USDC SAC transfer event, including to_muxed_id and the 6 to 7 decimal conversion. A unique nonce and session ID prevent replayed credits. Session and outbox updates commit together.
+The same Stellar forwarder is used for mintRecipient and destinationCaller. The standard hook contains the full M address. Smart Treasury uses a router C address with a W suffix. The worker checks the Circle message against the session and verifies both mint_and_forward and the USDC SAC transfer event, including to_muxed_id and the 6 to 7 decimal conversion. A unique nonce and session ID prevent replayed credits. Session and outbox updates commit together.
 
 This MVP assumes a trusted single operator, one worker and a shared treasury and webhook. Workspace keys separate customer lists and deposit history. It lacks production tenant isolation, production key management, full handling of wrong hashes or externally completed mints, independent verification of source order ownership and automatic remediation of failed submissions. If a transfer stalls, inspect the recorded hashes and Circle status before taking action. Never reburn to recover a pending transfer. Muxed IDs are public and share one balance. They do not create separate wallets. No mainnet, fiat PIX or exchange services are included.
 

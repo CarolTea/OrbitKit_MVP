@@ -28,5 +28,6 @@ export function receiptName(d) {
   const source = d.source ?? "arc";
   route(source);
   if (!Number.isSafeInteger(d.mux)) throw Error("Invalid mux");
+  if (d.treasury === "smart") return "smart/" + d.mux + ".json";
   return (source === "arc" ? "" : source + "-") + d.mux + ".json";
 }

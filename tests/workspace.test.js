@@ -48,6 +48,17 @@ test(
     await assert.rejects(first.customer(" abc"));
     assert.ok((await fetch(url + "/v1/proof")).ok);
     const checkout = orbit(url);
+    const smart = await sdk.createDeposit({
+      customerId: "abc",
+      amount: "1",
+      treasury: "smart",
+    });
+    assert.equal(smart.mux, d.mux);
+    assert.match(smart.address, /^W/);
+    assert.match(smart.router, /^C/);
+    await assert.rejects(checkout.simulate(smart.id, "solana"), /Arc/);
+    assert.equal((await checkout.simulate(smart.id)).fresh, true);
+    assert.equal((await checkout.simulate(smart.id)).fresh, false);
     assert.equal((await checkout.simulate(d.id)).fresh, true);
     assert.equal((await checkout.simulate(d.id)).fresh, false);
     assert.equal((await sdk.getDeposit(d.id)).status, "Settled");

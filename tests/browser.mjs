@@ -27,6 +27,14 @@ try {
     await p.locator(".checkout .route").filter({ hasText: source }).waitFor();
     await p.getByLabel("Close").click();
   }
+  await p.getByText("New deposit").click();
+  await p.getByLabel("Destination").selectOption("smart");
+  await p.getByText("Create payment link").click();
+  await p.getByText("Simulate deposit").waitFor();
+  assert.equal(await p.getByRole("radio").count(), 1);
+  await p.getByText("Simulate deposit").click();
+  await p.getByText("Deposit settled").waitFor();
+  await p.getByLabel("Close").click();
   await p.setViewportSize({ width: 375, height: 800 });
   assert(
     await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
@@ -49,7 +57,7 @@ try {
         .count(),
       1,
     );
-    assert.match(await record.innerText(), /Duplicate rejected/);
+    assert.match(await record.innerText(), /Unique nonce/);
   }
   console.log(proof.length, "pairs of public explorer links checked");
   await p.getByText("Developers").click();

@@ -20,6 +20,16 @@ try {
   assert.equal((await orbit(baseUrl, keys[1]).list()).length, 0);
   assert.equal((await orbit(baseUrl, keys[0]).list()).length, 1);
   assert.equal((await fetch(d.checkoutUrl)).status, 200);
+  const smart = await a.createDeposit({
+    customerId: "test-42",
+    amount: "1",
+    treasury: "smart",
+  });
+  assert.equal(smart.mux, first.mux);
+  assert.match(smart.address, /^W/);
+  await assert.rejects(api.simulate(smart.id, "ethereum"), /Arc/);
+  assert.equal((await api.simulate(smart.id)).fresh, true);
+  assert.equal((await api.simulate(smart.id)).fresh, false);
   const attempts = await Promise.all(
     Array.from({ length: 4 }, () => api.simulate(d.id, "solana")),
   );

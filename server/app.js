@@ -5,7 +5,7 @@ import fs from "node:fs";
 import { randomUUID, randomBytes, createHash } from "node:crypto";
 import { Keypair } from "@stellar/stellar-sdk";
 import { ledger, sign } from "./store.js";
-import { target, hook, mux, key } from "./chain.js";
+import { target, destination, checkSmart, key } from "./chain.js";
 import { checkFee, check, advance, validate, verifyEvents } from "./bridge.js";
 fs.mkdirSync(".private", { recursive: true, mode: 0o700 });
 const { db, list, save, settle } = ledger(".private/orbit.db");
@@ -130,6 +130,11 @@ const server = http
         const proof = JSON.parse(
           fs.readFileSync(asset("evidence/deposits.json")),
         );
+        for (const i of [102, 103])
+          proof.push(
+            JSON.parse(fs.readFileSync(asset("evidence/smart/" + i + ".json")))
+              .record,
+          );
         const audit = ledger(":memory:");
         try {
           for (const record of proof) {
@@ -215,18 +220,18 @@ const server = http
         }
         const treasury = mode === "Testnet" ? base : fake;
         const { mux: muxId } = register(owner, customer);
-        const address = mux(treasury, muxId);
+        const dest = destination(treasury, muxId, body.treasury);
         const row = {
           id: randomUUID(),
           customer,
           units,
           mode,
-          base: treasury,
+          ...dest,
           owner,
           mux: muxId,
-          address,
+
           target: "0x" + target,
-          hook: "0x" + hook(address),
+
           status: "Awaiting",
           created: Date.now(),
         };
@@ -237,6 +242,8 @@ const server = http
       const current = list().find((x) => x.id === id);
       const source = body.source === undefined ? "arc" : body.source;
       route(source);
+      if (current.treasury === "smart" && source !== "arc")
+        throw Error("Smart Treasury requires Arc");
       if (action === "simulate" && current.mode === "Sandbox") {
         if (current.status === "Settled") return json({ fresh: false });
         return json({
@@ -248,7 +255,10 @@ const server = http
         current.status === "Awaiting" &&
         action === "preflight"
       ) {
-        await Promise.all([checkFee(source), check()]);
+        await Promise.all([
+          checkFee(source),
+          current.treasury === "smart" ? checkSmart() : check(),
+        ]);
         return json({ source, bridgeFee: 0 });
       }
       if (action === "track" && current.mode === "Testnet") {

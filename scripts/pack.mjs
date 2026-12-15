@@ -30,7 +30,7 @@ const descriptions = {
     "Local OrbitKit dashboard, API and CCTP worker for Sandbox and Stellar Testnet.",
 };
 const repository = "https://github.com/CarolTea/OrbitKit_MVP";
-const version = "0.3.1";
+const version = "0.4.0";
 for (const [name, entry] of [
   ["sdk", "index"],
   ["react", "OrbitDeposit"],
@@ -65,8 +65,10 @@ for (const [name, entry] of [
     fs.cpSync(from, dir + "/" + to, { recursive: true });
   const command =
     name === "console"
-      ? "npx @orbitkitweb3/console"
-      : "npm install " + manifest.name;
+      ? "npx --yes https://raw.githubusercontent.com/CarolTea/OrbitKit_MVP/v0.4.0/packages/console.tgz"
+      : "npm install https://raw.githubusercontent.com/CarolTea/OrbitKit_MVP/v0.4.0/packages/" +
+        name +
+        ".tgz";
   const docs = fs
     .readFileSync("README.md", "utf8")
     .replace(
@@ -89,6 +91,7 @@ for (const [name, entry] of [
       "# " + manifest.name,
       manifest.description,
       "```sh\n" + command + "\n```",
+      "Experimental Smart Treasury supports Arc Testnet only. In the SDK pass treasury: \x27smart\x27 to createDeposit. In the console choose Smart Treasury under Destination. Requires server 0.4.0. [Guide](https://github.com/CarolTea/OrbitKit_MVP#smart-treasury).",
       "Use Node.js 24.5+ and ESM. The SDK and React checkout require a running OrbitKit server. The local console defaults to Sandbox. Use test assets only.",
       guide,
       integration,
@@ -116,6 +119,7 @@ for (const [name, entry] of [
       "server/store.js",
       "server/chain.js",
       "evidence/deposits.json",
+      "evidence/smart",
       ...JSON.parse(fs.readFileSync("evidence/deposits.json")).map(
         (d) => "evidence/" + receiptName(d),
       ),

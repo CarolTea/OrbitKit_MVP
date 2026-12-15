@@ -1,0 +1,55 @@
+1
+00:00:00,375 --> 00:00:03,717
+OrbitKit   /   USDC deposits for Stellar apps
+
+2
+00:00:03,717 --> 00:00:07,143
+Standard checkout   /   João chooses a source network.
+
+3
+00:00:07,143 --> 00:00:10,483
+Ethereum Sepolia to Stellar   /   Sandbox simulation
+
+4
+00:00:10,483 --> 00:00:13,844
+The app can credit João using recipient ID 102.
+
+5
+00:00:13,844 --> 00:00:17,186
+Smart Treasury   /   Choose the experimental Soroban vault.
+
+6
+00:00:17,186 --> 00:00:20,214
+Arc Testnet to Stellar   /   Sandbox simulation
+
+7
+00:00:20,214 --> 00:00:23,075
+João   /   Recipient ID 102 identifies the customer.
+
+8
+00:00:23,075 --> 00:00:26,397
+Smart Treasury   /   Maria uses the same vault.
+
+9
+00:00:26,397 --> 00:00:29,409
+Arc Testnet to Stellar   /   Sandbox simulation
+
+10
+00:00:29,409 --> 00:00:32,199
+Maria   /   Recipient ID 103 identifies the customer.
+
+11
+00:00:32,199 --> 00:00:35,232
+Replaying the event leaves the balance unchanged.
+
+12
+00:00:35,232 --> 00:00:38,615
+The console matches each deposit to the right customer.
+
+13
+00:00:38,615 --> 00:00:42,683
+Recorded testnet receipts   /   Each row links to both networks.
+
+14
+00:00:42,683 --> 00:00:47,683
+Two Arc deposits reached one Soroban vault with IDs 102 and 103.
