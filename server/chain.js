@@ -24,7 +24,10 @@ export async function request(url, options = {}) {
     signal: AbortSignal.timeout(15000),
     ...options,
   });
-  if (!r.ok) throw Error("Upstream HTTP " + r.status);
+  if (!r.ok)
+    throw Object.assign(Error("Upstream HTTP " + r.status), {
+      status: r.status,
+    });
   return r.json();
 }
 export async function rpc(method, params = {}) {

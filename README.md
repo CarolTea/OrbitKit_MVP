@@ -4,13 +4,13 @@
 
 Create a USDC deposit in your app. The payer chooses Arc Testnet, Ethereum Sepolia or Solana Devnet at checkout. OrbitKit uses Circle CCTP V2 and a Stellar muxed ID to reconcile the payment with the customer. The destination is always Stellar Testnet. This lets users bring USDC they already hold on supported networks. Fiat purchases and payouts are outside this prototype.
 
-| Source | Wallet and network costs | Validation so far |
+| Source | Wallet and network costs | Public Stellar Testnet receipts |
 |---|---|---|
-| Arc Testnet | EVM wallet, USDC | Two public Testnet settlements with Stellar receipts |
-| Ethereum Sepolia | EVM wallet, Sepolia ETH | Local Anvil fork of Sepolia, approval and burn validated |
-| Solana Devnet | Phantom-compatible wallet, Devnet SOL for gas and rent | Local LiteSVM execution with Circle programs and accounts copied from Devnet |
+| Arc Testnet | EVM wallet, USDC | 2 |
+| Ethereum Sepolia | EVM wallet, Sepolia ETH | 1 |
+| Solana Devnet | Phantom-compatible wallet, Devnet SOL for gas and rent | 1 |
 
-The two local VM tests produced pre-attestation messages for 1 USDC to the same muxed address. [Test fixtures](tests/simulated-burns.json) are separate from [public receipts](evidence/deposits.json). Public end-to-end settlement from Ethereum and Solana remains unverified. Sandbox simulates all three routes without a wallet.
+[Public receipts](evidence/deposits.json) are separate from [simulated burns](tests/simulated-burns.json). Sandbox simulates all three routes without a wallet.
 
 **Stellar Hacks · Full Orbit | Testnet prototype | Node.js 24.5+**
 
@@ -21,7 +21,7 @@ The two local VM tests produced pre-attestation messages for 1 USDC to the same 
 Run this command from a trusted project folder with Node.js 24.5+ and npm.
 
 ```sh
-npx --yes https://raw.githubusercontent.com/CarolTea/OrbitKit_MVP/v0.3.0/packages/console.tgz
+npx --yes https://raw.githubusercontent.com/CarolTea/OrbitKit_MVP/v0.3.1/packages/console.tgz
 ```
 
 Open http://127.0.0.1:4173 and select **Customers → Add customer**. Use an opaque customer reference. In **Sandbox**, click the customer to create a payment link. No wallet or account is required. Links on 127.0.0.1 work on this device only. The console stores its database and optional Testnet key under `.orbitkit/.private` in the current directory. Keep that directory private. Restart from the same directory to reuse it.
@@ -37,18 +37,20 @@ npm run build
 npm start
 ```
 
-Open http://127.0.0.1:4173. Click **Verify recorded deposits** to replay the two saved message and event pairs and try each credit twice. The check uses a separate in-memory database. A fresh install starts with an empty operational ledger.
+Open http://127.0.0.1:4173. Click **Verify recorded deposits** to replay the saved message and event pairs and try each credit twice. The check uses a separate in-memory database. A fresh install starts with an empty operational ledger.
 
 For a wallet-free demo, select **Sandbox → New deposit → Create payment link → Simulate deposit**. Replay the event, close the dialog and confirm the balance stayed the same. Repeat for João and Maria, selecting a different network each time. Open Deposits to compare origins and customer IDs. Sandbox data is synthetic and kept separate from Testnet. The QR code opens the same checkout URL, so another device must have access to the server.
 
 ## Verify the on-chain run
 
-Two burns of 1 USDC from the same Arc wallet arrived at [one Stellar treasury](https://stellar.expert/explorer/testnet/account/GD5C3B7FQJS5RQ7EIPIIOT6EWKQTLGNN7KAE42FB4AFWHGEQT3SNVC5O). The names below are demo labels for recipients. An address does not establish the payer's identity.
+Each deposit below delivered 1 test USDC to [one Stellar treasury](https://stellar.expert/explorer/testnet/account/GD5C3B7FQJS5RQ7EIPIIOT6EWKQTLGNN7KAE42FB4AFWHGEQT3SNVC5O). The names are demo labels. The same customer keeps the same muxed ID across networks.
 
-| Recipient | Mux ID | Arc Testnet burn | Stellar Testnet mint | Ledger |
-|---|---:|---|---|---:|
-| Ana | 101 | [35fd…5902](https://explorer.testnet.arc.io/tx/0x35fd703ad022db3be98d4a00e97193d5a06a4d28433d6702c6e23183a2a35902) | [4250…e260](https://stellar.expert/explorer/testnet/tx/42501a4a4a5dc463099d071408511aab994219dc31cab7ff0cd428435688e260) | 6262767 |
-| João | 102 | [aed3…b403](https://explorer.testnet.arc.io/tx/0xaed3182e40f3669ca36f9a1ccfe4289363196edec609fb486c73ee28fbecb403) | [6790…2a12](https://stellar.expert/explorer/testnet/tx/679013de4a36869bdcb9898f22057164b35f84c31794524018ae4517aa122a12) | 6262770 |
+| Recipient | Mux ID | Origin | Source burn | Stellar Testnet mint | Ledger |
+|---|---:|---|---|---|---:|
+| Ana | 101 | Arc Testnet | [0x35fd…35902](https://explorer.testnet.arc.io/tx/0x35fd703ad022db3be98d4a00e97193d5a06a4d28433d6702c6e23183a2a35902) | [42501a…8e260](https://stellar.expert/explorer/testnet/tx/42501a4a4a5dc463099d071408511aab994219dc31cab7ff0cd428435688e260) | 6262767 |
+| João | 102 | Arc Testnet | [0xaed3…cb403](https://explorer.testnet.arc.io/tx/0xaed3182e40f3669ca36f9a1ccfe4289363196edec609fb486c73ee28fbecb403) | [679013…22a12](https://stellar.expert/explorer/testnet/tx/679013de4a36869bdcb9898f22057164b35f84c31794524018ae4517aa122a12) | 6262770 |
+| Maria | 103 | Solana Devnet | [2NHzzT…XNEHL](https://explorer.solana.com/tx/2NHzzTPdaoV4p4eVskf2Ef9ocFu1L7imiwBfYpBTyx98ReMFaXYEgTuBbCafn4aiiVWsLfHoFZraUxRWXqgXNEHL?cluster=devnet) | [874811…ff025](https://stellar.expert/explorer/testnet/tx/874811fbaa589e980937d77cbb4dd998f5a30b34ceefeda2a482999d088ff025) | 6263328 |
+| João | 102 | Ethereum Sepolia | [0xf3b0…b5677](https://sepolia.etherscan.io/tx/0xf3b0d78318eafba765534d8bb7c49a3068c7acbcdead5eab7fadca56405b5677) | [7c4376…8313f](https://stellar.expert/explorer/testnet/tx/7c43761682d6090f95432738c3b946a26a94c368f81d6d3782fb53985f68313f) | 6263451 |
 
 Run `npm run verify` to query Circle Iris and Stellar RPC directly while these transactions remain in the RPC retention window. This refreshes the evidence fixtures. Testnet resets and history expiry may make live queries unavailable. The offline tests check recorded fields and ledger constraints, without independently validating Circle signatures. Circle's contracts perform attestation verification during settlement.
 
@@ -67,8 +69,8 @@ The checkout checks that Circle offers a zero-fee Standard burn for the chosen r
 Keep the console running. In another terminal inside your app install the SDK. The second package is optional for apps using React 18+.
 
 ```sh
-npm install https://raw.githubusercontent.com/CarolTea/OrbitKit_MVP/v0.3.0/packages/sdk.tgz
-npm install https://raw.githubusercontent.com/CarolTea/OrbitKit_MVP/v0.3.0/packages/react.tgz
+npm install https://raw.githubusercontent.com/CarolTea/OrbitKit_MVP/v0.3.1/packages/sdk.tgz
+npm install https://raw.githubusercontent.com/CarolTea/OrbitKit_MVP/v0.3.1/packages/react.tgz
 ```
 
 Save this as `deposit.mjs` and run `node deposit.mjs` on your backend.

@@ -1,12 +1,24 @@
+import { route, receiptName, transaction } from "./routes.js";
 import { readFileSync, writeFileSync } from "node:fs";
 import { rpc, asset, network, forwarder, request } from "./chain.js";
 import { validate, verifyEvents, iris } from "./bridge.js";
 import { ledger } from "./store.js";
 import assert from "node:assert/strict";
 const memory = ledger(":memory:");
-for (const d of JSON.parse(readFileSync("evidence/deposits.json"))) {
-  const msg = (await request(iris + "/messages/26?transactionHash=" + d.arc))
-    .messages[0];
+const records = JSON.parse(readFileSync("evidence/deposits.json"));
+for (const d of records) {
+  const source = d.source ?? "arc";
+  const hash = transaction(source, d.sourceTx ?? d.arc);
+  const response = await request(
+    iris + "/messages/" + route(source).domain + "?transactionHash=" + hash,
+  );
+  if (response.sourceTxHash)
+    assert.equal(transaction(source, response.sourceTxHash), hash);
+  const msg = response.messages.find(
+    (m) =>
+      m.status === "complete" && m.eventNonce?.replace(/^0x/, "") === d.nonce,
+  );
+  assert.ok(msg, "No matching Circle attestation");
   assert.equal(validate(msg.message, d), d.nonce);
   const tx = await rpc("getTransaction", { hash: d.stellar });
   assert.equal(tx.status, "SUCCESS");
@@ -26,9 +38,9 @@ for (const d of JSON.parse(readFileSync("evidence/deposits.json"))) {
   verifyEvents(events, d);
   assert(memory.settle(d));
   assert(!memory.settle(d));
-  console.log(d.customer, tx.ledger, "verified, duplicate rejected");
+  console.log(source, d.customer, tx.ledger, "verified, duplicate rejected");
   writeFileSync(
-    "evidence/" + d.mux + ".json",
+    "evidence/" + receiptName(d),
     JSON.stringify(
       { message: msg.message, ledger: tx.ledger, events },
       null,
@@ -36,4 +48,4 @@ for (const d of JSON.parse(readFileSync("evidence/deposits.json"))) {
     ),
   );
 }
-assert.equal(memory.list().length, 2);
+assert.equal(memory.list().length, records.length);

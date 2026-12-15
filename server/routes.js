@@ -23,3 +23,9 @@ export function transaction(source, hash) {
   }
   throw Error("Invalid source transaction");
 }
+export function receiptName(d) {
+  const source = d.source ?? "arc";
+  route(source);
+  if (!Number.isSafeInteger(d.mux)) throw Error("Invalid mux");
+  return (source === "arc" ? "" : source + "-") + d.mux + ".json";
+}

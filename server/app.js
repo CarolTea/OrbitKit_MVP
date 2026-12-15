@@ -1,4 +1,4 @@
-import { route, transaction } from "./routes.js";
+import { receiptName, route, transaction } from "./routes.js";
 import { routes } from "../sdk/routes.js";
 import http from "node:http";
 import fs from "node:fs";
@@ -134,7 +134,7 @@ const server = http
         try {
           for (const record of proof) {
             const { message, events } = JSON.parse(
-              fs.readFileSync(asset("evidence/" + record.mux + ".json")),
+              fs.readFileSync(asset("evidence/" + receiptName(record))),
             );
             if (validate(message, record) !== record.nonce)
               throw Error("Nonce mismatch");
@@ -271,7 +271,12 @@ const server = http
           sourceTx,
           ...(source === "arc" ? { arc: sourceTx } : {}),
         };
-        save({ ...current, ...info, status: "Attesting" });
+        save({
+          ...current,
+          ...info,
+          trackedAt: Date.now(),
+          status: "Attesting",
+        });
         return json(info);
       }
       throw Error("Unsupported action");

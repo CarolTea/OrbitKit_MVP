@@ -119,13 +119,25 @@ export async function advance(d, save, settle) {
   const hash = transaction(source, d.sourceTx ?? d.arc);
   const { messages, sourceTxHash } = await request(
     iris + "/messages/" + route(source).domain + "?transactionHash=" + hash,
-  );
+  ).catch((error) => {
+    if (
+      error.status === 404 &&
+      Date.now() - (d.trackedAt ?? d.created) < 120000
+    )
+      return { messages: [] };
+    throw error;
+  });
   if (sourceTxHash && transaction(source, sourceTxHash) !== hash)
     throw Error("Source hash mismatch");
   const msg = messages?.find(
     (m) => m.status === "complete" && m.attestation?.startsWith("0x"),
   );
-  if (!msg) return;
+  if (!msg) {
+    if (d.error && messages?.some((m) => m.status === "pending_confirmations"))
+      save({ ...d, error: null });
+    return;
+  }
+  d.error = null;
   d.nonce = validate(msg.message, d);
   if (
     /^0+$/.test(d.nonce) ||

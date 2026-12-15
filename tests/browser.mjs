@@ -31,6 +31,27 @@ try {
   assert(
     await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
   );
+  const proof = await (await p.request.get(url + "/v1/proof")).json();
+  assert.ok(proof.length >= 2);
+  await p.getByText("Verify recorded deposits").click();
+  await p
+    .locator(".record")
+    .nth(proof.length - 1)
+    .waitFor();
+  for (const row of proof) {
+    const record = p
+      .locator(".record")
+      .filter({ has: p.locator('a[href*="' + row.stellar + '"]') });
+    assert.equal(await record.count(), 1);
+    assert.equal(
+      await record
+        .locator('a[href*="' + (row.sourceTx ?? row.arc) + '"]')
+        .count(),
+      1,
+    );
+    assert.match(await record.innerText(), /Duplicate rejected/);
+  }
+  console.log(proof.length, "pairs of public explorer links checked");
   await p.getByText("Developers").click();
   await p.getByText("Developer quickstart").waitFor();
   console.log("Three checkout routes, replay, mobile width and SDK guide OK");

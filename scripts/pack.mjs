@@ -1,3 +1,4 @@
+import { receiptName } from "../server/routes.js";
 import fs from "node:fs";
 import { execFileSync } from "node:child_process";
 fs.mkdirSync("artifacts", { recursive: true });
@@ -31,7 +32,7 @@ for (const [name, entry] of [
   fs.mkdirSync(dir);
   const manifest = {
     name: "@orbitkit/" + name,
-    version: "0.3.0",
+    version: "0.3.1",
     type: "module",
     license: "ISC",
     repository: "github:CarolTea/OrbitKit_MVP",
@@ -58,8 +59,9 @@ for (const [name, entry] of [
       "server/store.js",
       "server/chain.js",
       "evidence/deposits.json",
-      "evidence/101.json",
-      "evidence/102.json",
+      ...JSON.parse(fs.readFileSync("evidence/deposits.json")).map(
+        (d) => "evidence/" + receiptName(d),
+      ),
     ])
       copy(file);
     Object.assign(manifest, {
@@ -71,7 +73,7 @@ for (const [name, entry] of [
   fs.writeFileSync(dir + "/package.json", JSON.stringify(manifest, null, 2));
   run("npm", ["pack", "--silent"], dir);
   fs.renameSync(
-    dir + "/orbitkit-" + name + "-0.3.0.tgz",
+    dir + "/orbitkit-" + name + "-0.3.1.tgz",
     "artifacts/" + name + ".tgz",
   );
 }

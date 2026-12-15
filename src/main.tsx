@@ -430,7 +430,7 @@ function App() {
           {title[page]}
           <a
             className="download"
-            href="https://github.com/CarolTea/OrbitKit_MVP/archive/refs/tags/v0.3.0.zip"
+            href="https://github.com/CarolTea/OrbitKit_MVP/archive/refs/tags/v0.3.1.zip"
           >
             Download source ↓
           </a>
@@ -515,7 +515,7 @@ function App() {
               </p>
               <pre>
                 npm install
-                https://raw.githubusercontent.com/CarolTea/OrbitKit_MVP/v0.3.0/packages/sdk.tgz
+                https://raw.githubusercontent.com/CarolTea/OrbitKit_MVP/v0.3.1/packages/sdk.tgz
               </pre>
               <pre>{`import { OrbitKit } from '@orbitkit/sdk'
 const kit = new OrbitKit({ baseUrl: '${location.origin}', apiKey: process.env.ORBIT_API_KEY })
@@ -546,7 +546,7 @@ console.log(deposit.checkoutUrl)`}</pre>
                 </>
               )}
               <p>
-                <a href="https://github.com/CarolTea/OrbitKit_MVP/archive/refs/tags/v0.3.0.zip">
+                <a href="https://github.com/CarolTea/OrbitKit_MVP/archive/refs/tags/v0.3.1.zip">
                   Download SDK, source and evidence ↓
                 </a>
               </p>
@@ -622,10 +622,10 @@ console.log(deposit.checkoutUrl)`}</pre>
           )}
           {page === 0 && (
             <section className="proof">
-              <h3>Arc → Stellar · Testnet evidence</h3>
+              <h3>Stellar Testnet receipts</h3>
               <p>
-                Two equal deposits. One Stellar treasury. Replay the saved
-                Circle messages and Stellar events in an isolated ledger.
+                One Stellar treasury. Replay the saved Circle messages and
+                Stellar events in an isolated ledger.
               </p>
               <button onClick={verify} className="primary">
                 Verify recorded deposits <Check />
@@ -638,9 +638,13 @@ console.log(deposit.checkoutUrl)`}</pre>
                   · {fmt(p.units)} USDC · Duplicate rejected ·{" "}
                   <a
                     target="_blank"
-                    href={"https://explorer.testnet.arc.io/tx/" + p.arc}
+                    href={
+                      routes[p.source ?? "arc"].explorer +
+                      (p.sourceTx ?? p.arc) +
+                      (p.source === "solana" ? "?cluster=devnet" : "")
+                    }
                   >
-                    Arc ↗
+                    {routes[p.source ?? "arc"].label} ↗
                   </a>{" "}
                   ·{" "}
                   <a
