@@ -1,0 +1,42 @@
+{
+  "name": "orbitkit",
+  "version": "1.0.0",
+  "description": "",
+  "directories": {
+    "test": "tests"
+  },
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "build": "tsc --noEmit && vite build",
+    "start": "node --use-env-proxy --use-system-ca server/app.js",
+    "setup": "node --use-env-proxy --use-system-ca server/setup.js",
+    "verify": "node --use-env-proxy --use-system-ca server/evidence.js",
+    "proof": "node --use-env-proxy --use-system-ca server/proof.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "dependencies": {
+    "@stellar/stellar-sdk": "^17.5.0",
+    "@types/node": "^26.6.12",
+    "@types/qrcode": "^1.5.6",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "lucide-react": "^1.92.0",
+    "playwright": "^1.66.0",
+    "qrcode": "^1.5.4",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "typescript": "^7.0.2",
+    "viem": "^2.58.13",
+    "vite": "^8.4.4"
+  },
+  "devDependencies": {
+    "prettier": "^3.10.3"
+  },
+  "private": true,
+  "engines": {
+    "node": ">=24.5.0"
+  }
+}

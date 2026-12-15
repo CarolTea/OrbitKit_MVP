@@ -1,0 +1,139 @@
+import * as S from "@stellar/stellar-sdk";
+import {
+  hook,
+  target,
+  forwarder,
+  asset,
+  issuer,
+  network,
+  hex,
+  key,
+  balance,
+  request,
+  rpc,
+  prepare,
+  send,
+} from "./chain.js";
+export const iris = "https://iris-api-sandbox.circle.com/v2";
+export async function check() {
+  const a = await balance(key().publicKey());
+  const b = a.balances.find(
+    (b) => b.asset_code === "USDC" && b.asset_issuer === issuer,
+  );
+  if (
+    !b?.is_authorized ||
+    Number(b.limit) - Number(b.balance) - Number(b.buying_liabilities) < 100
+  )
+    throw Error("Check Stellar USDC trustline");
+  const fees = await request(iris + "/burn/USDC/fees/26/27");
+  if (
+    !fees.some(
+      (f) => f.finalityThreshold === 2000 && Number(f.minimumFee) === 0,
+    )
+  )
+    throw Error("Demo requires zero Standard fee");
+}
+export function validate(message, d) {
+  const raw = Buffer.from(message.slice(2), "hex");
+  // Circle CCTP v2 header (148 bytes), followed by BurnMessage v2.
+  const bytes = (offset) => hex(raw.subarray(offset, offset + 32));
+  if (
+    raw.length !== 376 + hook(d.address).length / 2 ||
+    raw.readUInt32BE(0) !== 1 ||
+    raw.readUInt32BE(4) !== 26 ||
+    raw.readUInt32BE(8) !== 27 ||
+    bytes(44) !==
+      "8fe6b999dc680ccfdd5bf7eb0974218be2542daa".padStart(64, "0") ||
+    bytes(108) !== target ||
+    bytes(184) !== target ||
+    bytes(152) !==
+      "3600000000000000000000000000000000000000".padStart(64, "0") ||
+    BigInt("0x" + bytes(216)) !== BigInt(d.units) ||
+    BigInt("0x" + bytes(312)) !== 0n ||
+    hex(raw.subarray(376)) !== hook(d.address)
+  )
+    throw Error("Message does not match deposit");
+  return bytes(12);
+}
+export function verifyEvents(events, d) {
+  const decode = (x) => S.scValToNative(S.xdr.ScVal.fromXDR(x, "base64"));
+  const rows = events
+    .filter(
+      (e) => e.txHash === d.stellar && e.inSuccessfulContractCall !== false,
+    )
+    .map((e) => ({
+      contract: e.contractId,
+      topics: e.topic.map(decode),
+      data: decode(e.value),
+    }));
+  const amount = BigInt(d.units) * 10n;
+  const sac = asset.contractId(network);
+  const mint = rows.some(
+    (e) =>
+      e.contract === forwarder &&
+      e.topics[0] === "mint_and_forward" &&
+      e.data.forward_recipient === d.address &&
+      e.data.token === sac &&
+      e.data.amount === amount,
+  );
+  const transfer = rows.some(
+    (e) =>
+      e.contract === sac &&
+      e.topics[0] === "transfer" &&
+      e.topics[1] === forwarder &&
+      e.topics[2] === d.base &&
+      e.data.to_muxed_id === BigInt(d.mux) &&
+      e.data.amount === amount,
+  );
+  if (!mint || !transfer) throw Error("Insufficient on-chain evidence");
+}
+export async function advance(d, save, settle) {
+  if (d.stellar) {
+    const tx = await rpc("getTransaction", { hash: d.stellar });
+    if (tx.status === "FAILED")
+      throw Error("Stellar transaction failed. Review before retry.");
+    if (tx.status !== "SUCCESS") return;
+    const r = await rpc("getEvents", {
+      startLedger: tx.ledger,
+      endLedger: tx.ledger + 1,
+      filters: [
+        {
+          type: "contract",
+          contractIds: [forwarder, asset.contractId(network)],
+        },
+      ],
+      pagination: { limit: 1000 },
+    });
+    verifyEvents(r.events, d);
+    return settle(d);
+  }
+  const { messages, sourceTxHash } = await request(
+    iris + "/messages/26?transactionHash=" + d.arc,
+  );
+  if (sourceTxHash && sourceTxHash.toLowerCase() !== d.arc)
+    throw Error("Source hash mismatch");
+  const msg = messages?.find(
+    (m) => m.status === "complete" && m.attestation?.startsWith("0x"),
+  );
+  if (!msg) return;
+  d.nonce = validate(msg.message, d);
+  const tx = await prepare(
+    key(),
+    new S.Contract(forwarder).call(
+      "mint_and_forward",
+      ...[msg.message, msg.attestation].map((x) =>
+        S.xdr.ScVal.scvBytes(Buffer.from(x.slice(2), "hex")),
+      ),
+    ),
+  );
+  d.stellar = hex(tx.hash());
+  d.status = "Minting";
+  save(d);
+  try {
+    await send(tx);
+  } catch (e) {
+    d.error = "Check submitted hash before retrying";
+    save(d);
+    throw e;
+  }
+}

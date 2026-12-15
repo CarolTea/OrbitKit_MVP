@@ -1,0 +1,589 @@
+import React, { useState, useEffect } from "react";
+import { createRoot } from "react-dom/client";
+import {
+  Orbit,
+  LayoutGrid,
+  ArrowDownLeft,
+  Users,
+  Code2,
+  ArrowRight,
+  Copy,
+  Check,
+  Plus,
+  X,
+  ChevronRight,
+  ArrowUpRight,
+  Wallet,
+  Radio,
+  Globe,
+  RefreshCw,
+} from "lucide-react";
+import QRCode from "qrcode";
+import { orbit, type Session } from "../sdk";
+import "./style.css";
+const api = orbit("", sessionStorage.getItem("orbitKey") || "");
+const fmt = (v: number) =>
+  (v / 1e6).toLocaleString("en-US", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 6,
+  });
+const people = ["Ana", "João", "Maria"];
+const short = (s: string) => s.slice(0, 6) + "…" + s.slice(-6);
+const direct = new URLSearchParams(location.search).get("pay");
+function CopyText({ value }: { value: string }) {
+  const [ok, set] = useState(false);
+  return (
+    <button
+      title="Copy"
+      onClick={async () => {
+        try {
+          await navigator.clipboard.writeText(value);
+          set(true);
+          setTimeout(() => set(false), 1500);
+        } catch {
+          prompt("Copy", value);
+        }
+      }}
+    >
+      {ok ? <Check /> : <Copy />}
+    </button>
+  );
+}
+function Mark() {
+  return (
+    <div className="brand">
+      <Orbit size={30} />
+      OrbitKit
+    </div>
+  );
+}
+function Avatar({ name }: { name: string }) {
+  return <b className={"avatar p" + people.indexOf(name)}>{name[0]}</b>;
+}
+function Art() {
+  return (
+    <svg className="art" viewBox="0 0 460 220" aria-hidden="true">
+      <defs>
+        <radialGradient id="a" cx=".3" cy=".25" r=".78">
+          <stop stopColor="#f3ffdb" />
+          <stop offset=".4" stopColor="#b2fac1" />
+          <stop offset="1" stopColor="#1a9b7b" />
+        </radialGradient>
+      </defs>
+      <g
+        transform="rotate(-25 235 110)"
+        fill="none"
+        stroke="#bbf6cf"
+        strokeWidth=".8"
+      >
+        {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((i) => (
+          <ellipse
+            key={i}
+            cx="235"
+            cy="110"
+            rx={102 + i * 15}
+            ry={40 + i * 8}
+            opacity={0.65 - i * 0.045}
+          />
+        ))}
+      </g>
+      <circle cx="238" cy="112" r="61" fill="url(#a)" />
+      <path
+        d="M70 210Q170 212 361 37"
+        stroke="white"
+        fill="none"
+        opacity=".8"
+      />
+      <circle cx="360" cy="37" r="9" fill="#ddffac" />
+      <circle cx="122" cy="195" r="6" fill="#fff" />
+    </svg>
+  );
+}
+function Checkout({
+  row,
+  refresh,
+}: {
+  row: Session;
+  refresh: () => Promise<void>;
+}) {
+  const [qr, Q] = useState(""),
+    [note, N] = useState(""),
+    [busy, B] = useState(false);
+  const url = location.origin + "/?pay=" + row.id;
+  const demo = row.mode === "Sandbox",
+    done = row.status === "Settled";
+  const pending = "arc:" + row.id;
+  useEffect(() => {
+    QRCode.toDataURL(url, { margin: 1, width: 160 }).then(Q);
+  }, [url]);
+  async function run() {
+    B(true);
+    try {
+      if (demo) {
+        const r = await api.simulate(row.id);
+        N(
+          r.fresh
+            ? "Simulated credit recorded."
+            : "Duplicate ignored. Balance unchanged.",
+        );
+      } else {
+        let h = localStorage.getItem(pending);
+        if (!h) {
+          if (!(window as any).ethereum)
+            throw Error("Open this checkout in an EVM wallet browser.");
+          const { pay } = await import("../sdk/arc");
+          h = await pay(row, (window as any).ethereum, N);
+          localStorage.setItem(pending, h);
+        }
+        await api.track(row.id, h);
+        localStorage.removeItem(pending);
+        N("");
+      }
+      await refresh();
+    } catch (e: any) {
+      N(e.message.slice(0, 220));
+    } finally {
+      B(false);
+    }
+  }
+  return (
+    <div className="checkout">
+      <small>
+        {row.mode} · {demo ? "No funds move" : "Test assets only"}
+      </small>
+      <h2>{done ? "Deposit settled" : "Deposit for " + row.customer}</h2>
+      <h1>
+        {fmt(row.units)} <em>USDC</em>
+      </h1>
+      <div className="route">
+        <Globe /> Arc Testnet <ArrowRight /> Stellar Testnet
+      </div>
+      {window.top !== window.self && (
+        <a href={url} target="_blank">
+          Open in wallet browser ↗
+        </a>
+      )}
+      <p>
+        Recipient #{row.mux} · {short(row.address)}{" "}
+        <CopyText value={row.address} />
+      </p>
+      {!done && row.status === "Awaiting" && !direct && (
+        <div className="share">
+          <img src={qr} />
+          <div>
+            <strong>
+              Payment link <CopyText value={url} />
+            </strong>
+            <p>Open on a device that can reach this server.</p>
+            <a href={url} target="_blank">
+              Open checkout ↗
+            </a>
+          </div>
+        </div>
+      )}
+      {!demo && (
+        <p>
+          Standard CCTP · zero bridge fee required. Gas extra.{" "}
+          <a target="_blank" href="https://faucet.circle.com/">
+            Get test USDC ↗
+          </a>
+        </p>
+      )}
+      {row.arc && (
+        <p>
+          <a
+            href={"https://explorer.testnet.arc.io/tx/" + row.arc}
+            target="_blank"
+          >
+            Arc burn ↗
+          </a>{" "}
+          · {row.status}
+        </p>
+      )}
+      {row.stellar && (
+        <p>
+          <a
+            href={"https://stellar.expert/explorer/testnet/tx/" + row.stellar}
+            target="_blank"
+          >
+            Stellar transaction ↗
+          </a>
+        </p>
+      )}
+      {(demo || row.status === "Awaiting") && (
+        <button disabled={busy} className="primary wide" onClick={run}>
+          {busy
+            ? "Processing…"
+            : demo
+              ? done
+                ? "Replay event"
+                : "Simulate deposit"
+              : localStorage.getItem(pending)
+                ? "Resume tracking"
+                : "Connect wallet & pay"}
+          <ArrowRight />
+        </button>
+      )}
+      {note && <p role="status">{note}</p>}
+      {row.error && <p role="alert">{row.error}</p>}
+    </div>
+  );
+}
+function App() {
+  const [mode, M] = useState<Session["mode"]>("Testnet"),
+    [rows, R] = useState<Session[]>([]),
+    [page, P] = useState(0),
+    [id, I] = useState(direct || ""),
+    [name, A] = useState("Ana"),
+    [val, V] = useState("1.00"),
+    [err, E] = useState(""),
+    [busy, B] = useState(false),
+    [config, C] = useState<any>({});
+  async function refresh() {
+    try {
+      R(direct ? [await api.get(direct)] : await api.list());
+    } catch (e: any) {
+      E(e.message);
+    }
+  }
+  useEffect(() => {
+    api
+      .config()
+      .then(C)
+      .catch((e) => E(e.message));
+    refresh();
+    const t = setInterval(refresh, 4000);
+    return () => clearInterval(t);
+  }, []);
+  const row = rows.find((d) => d.id === id),
+    all = rows
+      .filter((d) => d.mode === mode)
+      .sort((a, b) => b.created - a.created),
+    paid = all.filter((d) => d.status === "Settled");
+  const sum = (who?: string) =>
+    paid.reduce((n, d) => n + (!who || d.customer === who ? d.units : 0), 0);
+  const [proof, setProof] = useState<Session[]>([]);
+  async function verify() {
+    try {
+      const r = await fetch("/v1/proof");
+      if (!r.ok) throw Error("Evidence verification failed");
+      setProof(await r.json());
+    } catch (e: any) {
+      E(e.message);
+    }
+  }
+  const title = ["Overview", "Deposits", "Customers", "Developers"];
+  async function create() {
+    B(true);
+    E("");
+    try {
+      if (!/^\d+(\.\d{1,6})?$/.test(val))
+        throw Error("Use up to six decimal places.");
+      const d = await api.create(name, Math.round(Number(val) * 1e6), mode);
+      await refresh();
+      I(d.id);
+    } catch (e: any) {
+      E(e.message);
+    } finally {
+      B(false);
+    }
+  }
+  const start = (x = "Ana") => {
+    A(x);
+    I("new");
+    E("");
+  };
+  const clients = (
+    <section>
+      <h3>Customer balances</h3>
+      {people.map((x, i) => (
+        <button key={x} className="person" onClick={() => start(x)}>
+          <Avatar name={x} />
+          <span>
+            {x}
+            <small>Muxed ID · {101 + i}</small>
+          </span>
+          <strong>{fmt(sum(x))}</strong>
+          <ChevronRight />
+        </button>
+      ))}
+    </section>
+  );
+  if (direct)
+    return (
+      <div className="solo">
+        <Mark />
+        <section>
+          {row ? <Checkout row={row} refresh={refresh} /> : err || "Loading…"}
+        </section>
+      </div>
+    );
+  return (
+    <>
+      <aside>
+        <Mark />
+        <small>WORKSPACE</small>
+        {[LayoutGrid, ArrowDownLeft, Users, Code2].map((Icon, i) => (
+          <button
+            key={i}
+            className={i === page ? "active" : ""}
+            onClick={() => P(i)}
+          >
+            <Icon />
+            {title[i]}
+          </button>
+        ))}
+        <div className="foot">
+          <Radio /> Test networks only
+        </div>
+      </aside>
+      <main>
+        <header>
+          <b>Luna Finance</b>
+          <ChevronRight />
+          {title[page]}
+          <a className="download" href="/OrbitKit.zip" download>
+            Download source ↓
+          </a>
+          <div className="switch">
+            {(["Sandbox", "Testnet"] as const).map((x) => (
+              <button
+                key={x}
+                onClick={() => M(x)}
+                className={mode === x ? "on" : ""}
+              >
+                {x}
+              </button>
+            ))}
+          </div>
+        </header>
+        <div className="wrap">
+          <div className="top">
+            <div>
+              <h1>{title[page]}</h1>
+              <p>
+                {mode === "Sandbox"
+                  ? "Simulated deposits · No funds move"
+                  : "Arc → Stellar · Test USDC only"}
+              </p>
+            </div>
+            <button className="primary" onClick={() => start()}>
+              <Plus /> New deposit
+            </button>
+          </div>
+          {err && !id && <p role="alert">{err}</p>}
+          {page === 0 && (
+            <>
+              <div className="hero">
+                <Art />
+                <div>
+                  <span>
+                    <Wallet /> Total settled
+                  </span>
+                  <h1>
+                    {fmt(sum())} <em>USDC</em>
+                  </h1>
+                  <span>
+                    {mode === "Sandbox"
+                      ? "Sandbox treasury"
+                      : config.base
+                        ? short(config.base)
+                        : "Run npm run setup"}{" "}
+                    {mode === "Testnet" && config.base && (
+                      <CopyText value={config.base} />
+                    )}
+                  </span>
+                </div>
+              </div>
+              <div className="stats">
+                {["Settled deposits", "In progress", "Customers"].map(
+                  (x, i) => (
+                    <div key={x}>
+                      <small>{x}</small>
+                      <b>{[paid.length, all.length - paid.length, 3][i]}</b>
+                    </div>
+                  ),
+                )}
+              </div>
+            </>
+          )}
+          {page === 2 ? (
+            clients
+          ) : page === 3 ? (
+            <section>
+              <h3>Developer quickstart</h3>
+              <p>
+                Create a session server-side. Send the hosted link to your
+                customer.
+              </p>
+              <pre>{`import { orbit } from './sdk/index'
+const api = orbit('${location.origin}', process.env.ORBIT_API_KEY)
+const session = await api.create('Ana', 1000000, '${mode}')
+console.log('${location.origin}/?pay=' + session.id)`}</pre>
+              <p>Amounts use six decimals. 1,000,000 units = 1 USDC.</p>
+              <p>
+                <a href="/OrbitKit.zip" download>
+                  Download SDK, source and evidence ↓
+                </a>
+              </p>
+              <p>
+                Signed webhooks ·{" "}
+                {config.webhook
+                  ? "Configured"
+                  : "Set WEBHOOK_URL and WEBHOOK_SECRET"}
+              </p>
+              <button
+                className="primary"
+                onClick={() => {
+                  sessionStorage.setItem(
+                    "orbitKey",
+                    prompt("Local API key") || "",
+                  );
+                  location.reload();
+                }}
+              >
+                Set console key
+              </button>
+            </section>
+          ) : (
+            <div className={page === 0 ? "grid" : ""}>
+              <section>
+                <h3>
+                  {page === 0 ? "Recent deposits" : "All deposits"}
+                  <button onClick={refresh} aria-label="Refresh">
+                    <RefreshCw />
+                  </button>
+                </h3>
+                {!all.length ? (
+                  <div className="empty">
+                    <ArrowDownLeft />
+                    <b>No deposits yet</b>
+                    <p>Create a payment link to get started.</p>
+                    <button onClick={() => start()}>
+                      Create link <ArrowUpRight />
+                    </button>
+                  </div>
+                ) : (
+                  all.slice(0, page ? undefined : 5).map((d) => (
+                    <button
+                      key={d.id}
+                      className="person"
+                      onClick={() => I(d.id)}
+                    >
+                      <Avatar name={d.customer} />
+                      <span>
+                        {d.customer}
+                        <small>
+                          {new Date(d.created).toLocaleTimeString()}
+                        </small>
+                      </span>
+                      <i className={d.status}>{d.status}</i>
+                      <strong>{fmt(d.units)}</strong>
+                      <ChevronRight />
+                    </button>
+                  ))
+                )}
+              </section>
+              {!page && clients}
+            </div>
+          )}
+          {page === 0 && (
+            <section className="proof">
+              <h3>Testnet evidence</h3>
+              <p>
+                Two equal deposits. One Stellar treasury. Replay the saved
+                Circle messages and Stellar events in an isolated ledger.
+              </p>
+              <button onClick={verify} className="primary">
+                Verify recorded deposits <Check />
+              </button>
+              {proof.map((p) => (
+                <div className="record" key={p.id}>
+                  <b>
+                    {p.customer} · #{p.mux}
+                  </b>{" "}
+                  · {fmt(p.units)} USDC · Duplicate rejected ·{" "}
+                  <a
+                    target="_blank"
+                    href={"https://explorer.testnet.arc.io/tx/" + p.arc}
+                  >
+                    Arc ↗
+                  </a>{" "}
+                  ·{" "}
+                  <a
+                    target="_blank"
+                    href={
+                      "https://stellar.expert/explorer/testnet/tx/" + p.stellar
+                    }
+                  >
+                    Stellar ↗
+                  </a>
+                </div>
+              ))}
+            </section>
+          )}
+        </div>
+      </main>
+      {id && (
+        <div
+          className="shade"
+          onClick={() => {
+            I("");
+            E("");
+          }}
+        >
+          <section className="modal" onClick={(e) => e.stopPropagation()}>
+            <button
+              className="close"
+              aria-label="Close"
+              onClick={() => {
+                I("");
+                E("");
+              }}
+            >
+              <X />
+            </button>
+            {row ? (
+              <Checkout key={row.id} row={row} refresh={refresh} />
+            ) : (
+              <>
+                <small>{mode} · Arc → Stellar</small>
+                <h2>New deposit</h2>
+                <label>
+                  Customer
+                  <select value={name} onChange={(e) => A(e.target.value)}>
+                    {people.map((x) => (
+                      <option key={x}>{x}</option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  Amount in USDC
+                  <input
+                    value={val}
+                    inputMode="decimal"
+                    onChange={(e) => V(e.target.value)}
+                  />
+                </label>
+                <p>
+                  0.001 – 100 USDC ·{" "}
+                  {mode === "Sandbox" ? "Simulation only" : "Test tokens only"}
+                </p>
+                <button
+                  disabled={busy}
+                  className="primary wide"
+                  onClick={create}
+                >
+                  {busy ? "Checking…" : "Create payment link"}
+                  <ArrowRight />
+                </button>
+                {err && <p role="alert">{err}</p>}
+              </>
+            )}
+          </section>
+        </div>
+      )}
+    </>
+  );
+}
+createRoot(document.getElementById("root")!).render(<App />);
