@@ -6,15 +6,18 @@
 
 **Stellar Hacks · Full Orbit · Testnet MVP**
 
-Choose a Stellar account or an experimental Soroban vault. For account deposits the payer chooses Arc Testnet, Ethereum Sepolia or Solana Devnet at checkout. OrbitKit uses Circle CCTP V2 and a Stellar muxed ID to reconcile the payment with the customer. The destination is always Stellar Testnet. This lets users bring USDC they already hold on supported networks. Fiat purchases and payouts are outside this prototype.
+OrbitKit lets apps accept USDC from three networks and match each deposit to the right customer on Stellar Testnet. Circle CCTP V2 moves the USDC. Your app chooses how to receive it.
 
-| Source | Wallet and network costs | Original local run · Stellar receipts |
-|---|---|---|
-| Arc Testnet | EVM wallet, USDC | 2 |
-| Ethereum Sepolia | EVM wallet, Sepolia ETH | 1 |
-| Solana Devnet | Phantom-compatible wallet, Devnet SOL for gas and rent | 1 |
+- **Standard** uses a shared Stellar account with a distinct muxed ID for each customer.
+- **[Smart Treasury](#smart-treasury) · Experimental** gives each customer a distinct deposit address on one shared Soroban vault. In our Arc test, João and Maria each sent 1 USDC. Their IDs let the app tell two equal deposits apart. [Verify both transactions](#smart-treasury).
 
-[Public receipts](evidence/deposits.json) are separate from [simulated burns](tests/simulated-burns.json). Sandbox simulates all three routes without a wallet.
+| Source | Standard | Smart Treasury | Wallet and network costs |
+|---|---|---|---|
+| Arc Testnet | 2 verified deposits | [2 verified deposits](#smart-treasury) | EVM wallet, USDC |
+| Ethereum Sepolia | 1 verified deposit | Planned | EVM wallet, Sepolia ETH |
+| Solana Devnet | 1 verified deposit | Planned | Phantom-compatible wallet, Devnet SOL for gas and rent |
+
+[Standard receipts](evidence/deposits.json) and [Smart Treasury receipts](evidence/smart) document testnet transactions. [Sandbox simulations](tests/simulated-burns.json) require no wallet. Fiat purchases and payouts are outside this prototype.
 
 ## Quick start
 
