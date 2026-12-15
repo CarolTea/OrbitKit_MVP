@@ -21,12 +21,12 @@ Create a USDC deposit in your app. The payer chooses Arc Testnet, Ethereum Sepol
 Run this command from a trusted project folder with Node.js 24.5+ and npm.
 
 ```sh
-npx --yes https://raw.githubusercontent.com/CarolTea/OrbitKit_MVP/v0.3.1/packages/console.tgz
+npx --yes @orbitkitweb3/console
 ```
 
 Open http://127.0.0.1:4173 and select **Customers → Add customer**. Use an opaque customer reference. In **Sandbox**, click the customer to create a payment link. No wallet or account is required. Links on 127.0.0.1 work on this device only. The console stores its database and optional Testnet key under `.orbitkit/.private` in the current directory. Keep that directory private. Restart from the same directory to reuse it.
 
-For Testnet stop the console, run the same npx command with ` setup` appended, then restart it. See the funding notes below. These packages are distributed via a versioned GitHub tag. There is no hosted API or npm registry publication yet.
+For Testnet stop the console, run the same npx command with ` setup` appended, then restart it. See the funding notes below. The console runs locally. No hosted API is included. [Versioned GitHub archives](https://github.com/CarolTea/OrbitKit_MVP/tree/v0.3.1/packages) are also available.
 
 ## Run from source
 
@@ -69,14 +69,14 @@ The checkout checks that Circle offers a zero-fee Standard burn for the chosen r
 Keep the console running. In another terminal inside your app install the SDK. The second package is optional for apps using React 18+.
 
 ```sh
-npm install https://raw.githubusercontent.com/CarolTea/OrbitKit_MVP/v0.3.1/packages/sdk.tgz
-npm install https://raw.githubusercontent.com/CarolTea/OrbitKit_MVP/v0.3.1/packages/react.tgz
+npm install @orbitkitweb3/sdk
+npm install @orbitkitweb3/react
 ```
 
 Save this as `deposit.mjs` and run `node deposit.mjs` on your backend.
 
 ```js
-import { OrbitKit } from '@orbitkit/sdk'
+import { OrbitKit } from '@orbitkitweb3/sdk'
 const kit = new OrbitKit({ apiKey: process.env.ORBIT_API_KEY })
 const deposit = await kit.createDeposit({ customerId: 'user-42', amount: '1.25' })
 console.log(deposit.checkoutUrl)
@@ -85,7 +85,7 @@ console.log(deposit.checkoutUrl)
 The default mode is Sandbox. Use `mode: 'Testnet'` after setup. Use a decimal string between 0.001 and 100 USDC with up to six decimal places. The first deposit registers the customer automatically. Subsequent deposits reuse the same muxed ID within that workspace. Use `kit.getDeposit(deposit.id)` to check status. Pass only the session ID to your React app.
 
 ```jsx
-import { OrbitDeposit } from '@orbitkit/react'
+import { OrbitDeposit } from '@orbitkitweb3/react'
 export function Checkout({ sessionId }) {
   return <OrbitDeposit sessionId={sessionId} />
 }

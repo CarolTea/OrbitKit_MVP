@@ -513,11 +513,8 @@ function App() {
                 Create a session server-side. Send the hosted link to your
                 customer.
               </p>
-              <pre>
-                npm install
-                https://raw.githubusercontent.com/CarolTea/OrbitKit_MVP/v0.3.1/packages/sdk.tgz
-              </pre>
-              <pre>{`import { OrbitKit } from '@orbitkit/sdk'
+              <pre>npm install @orbitkitweb3/sdk</pre>
+              <pre>{`import { OrbitKit } from '@orbitkitweb3/sdk'
 const kit = new OrbitKit({ baseUrl: '${location.origin}', apiKey: process.env.ORBIT_API_KEY })
 const deposit = await kit.createDeposit({ customerId: 'order-42', amount: '1.00', mode: '${mode}' })
 console.log(deposit.checkoutUrl)`}</pre>

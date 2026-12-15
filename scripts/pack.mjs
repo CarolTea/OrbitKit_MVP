@@ -23,6 +23,14 @@ run("node_modules/.bin/tsc", [
   "sdk/index.ts",
   "sdk/OrbitDeposit.tsx",
 ]);
+const descriptions = {
+  sdk: "Server-side TypeScript SDK for USDC deposit links to Stellar Testnet from Arc, Ethereum and Solana.",
+  react: "React checkout for OrbitKit USDC deposit links to Stellar Testnet.",
+  console:
+    "Local OrbitKit dashboard, API and CCTP worker for Sandbox and Stellar Testnet.",
+};
+const repository = "https://github.com/CarolTea/OrbitKit_MVP";
+const version = "0.3.1";
 for (const [name, entry] of [
   ["sdk", "index"],
   ["react", "OrbitDeposit"],
@@ -31,15 +39,64 @@ for (const [name, entry] of [
   const dir = root + "/" + name;
   fs.mkdirSync(dir);
   const manifest = {
-    name: "@orbitkit/" + name,
-    version: "0.3.1",
+    name: "@orbitkitweb3/" + name,
+    version,
+    description: descriptions[name],
+    keywords: [
+      "stellar",
+      "usdc",
+      "cctp",
+      "testnet",
+      "ethereum",
+      "solana",
+      "arc",
+    ],
+    publishConfig: {
+      access: "public",
+      registry: "https://registry.npmjs.org/",
+    },
+    homepage: repository + "#readme",
+    bugs: { url: repository + "/issues" },
     type: "module",
     license: "ISC",
-    repository: "github:CarolTea/OrbitKit_MVP",
+    repository: { type: "git", url: "git+" + repository + ".git" },
   };
   const copy = (from, to = from) =>
     fs.cpSync(from, dir + "/" + to, { recursive: true });
-  copy("README.md");
+  const command =
+    name === "console"
+      ? "npx @orbitkitweb3/console"
+      : "npm install " + manifest.name;
+  const docs = fs
+    .readFileSync("README.md", "utf8")
+    .replace(
+      "See the funding notes below.",
+      "See the [Testnet funding guide](" +
+        repository +
+        "#run-a-fresh-cross-chain-deposit).",
+    );
+  const guide = docs.slice(
+    docs.indexOf("## Start without cloning"),
+    docs.indexOf("## Run from source"),
+  );
+  const integration = docs.slice(
+    docs.indexOf("## Integrate"),
+    docs.indexOf("## Settlement and scope"),
+  );
+  fs.writeFileSync(
+    dir + "/README.md",
+    [
+      "# " + manifest.name,
+      manifest.description,
+      "```sh\n" + command + "\n```",
+      "Use Node.js 24.5+ and ESM. The SDK and React checkout require a running OrbitKit server. The local console defaults to Sandbox. Use test assets only.",
+      guide,
+      integration,
+      "[Source, public test receipts and limitations](" +
+        repository +
+        "#readme)",
+    ].join("\n\n"),
+  );
   if (entry) {
     for (const ext of [".js", ".d.ts"])
       copy(root + "/" + entry + ext, "index" + ext);
@@ -73,7 +130,7 @@ for (const [name, entry] of [
   fs.writeFileSync(dir + "/package.json", JSON.stringify(manifest, null, 2));
   run("npm", ["pack", "--silent"], dir);
   fs.renameSync(
-    dir + "/orbitkit-" + name + "-0.3.1.tgz",
+    dir + "/orbitkitweb3-" + name + "-" + version + ".tgz",
     "artifacts/" + name + ".tgz",
   );
 }
