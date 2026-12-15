@@ -454,7 +454,7 @@ function App() {
               </p>
               <pre>
                 npm install
-                https://github.com/CarolTea/OrbitKit_MVP/releases/download/v0.2.0/sdk.tgz
+                https://raw.githubusercontent.com/CarolTea/OrbitKit_MVP/v0.2.0/packages/sdk.tgz
               </pre>
               <pre>{`import { OrbitKit } from '@orbitkit/sdk'
 const kit = new OrbitKit({ baseUrl: '${location.origin}', apiKey: process.env.ORBIT_API_KEY })

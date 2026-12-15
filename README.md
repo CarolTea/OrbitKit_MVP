@@ -11,12 +11,12 @@ USDC deposit links for Stellar apps. One treasury can receive payments for multi
 Run this command from a trusted project folder with Node.js 24.5+ and npm.
 
 ```sh
-npx --yes https://github.com/CarolTea/OrbitKit_MVP/releases/download/v0.2.0/console.tgz
+npx --yes https://raw.githubusercontent.com/CarolTea/OrbitKit_MVP/v0.2.0/packages/console.tgz
 ```
 
 Open http://127.0.0.1:4173 and select **Customers → Add customer**. Use an opaque customer reference. In **Sandbox**, click the customer to create a payment link. No wallet or account is required. Links on 127.0.0.1 work on this device only. The console stores its database and optional Testnet key under `.orbitkit/.private` in the current directory. Keep that directory private. Restart from the same directory to reuse it.
 
-For Testnet stop the console, run the same npx command with ` setup` appended, then restart it. See the funding notes below. These packages are distributed via GitHub Releases. There is no hosted API or npm registry publication yet.
+For Testnet stop the console, run the same npx command with ` setup` appended, then restart it. See the funding notes below. These packages are distributed via a versioned GitHub tag. There is no hosted API or npm registry publication yet.
 
 ## Run from source
 
@@ -57,8 +57,8 @@ Only the Arc Testnet → Stellar Testnet route and zero-fee Standard burns are e
 Keep the console running. In another terminal inside your app install the SDK. The second package is optional for apps using React 18+.
 
 ```sh
-npm install https://github.com/CarolTea/OrbitKit_MVP/releases/download/v0.2.0/sdk.tgz
-npm install https://github.com/CarolTea/OrbitKit_MVP/releases/download/v0.2.0/react.tgz
+npm install https://raw.githubusercontent.com/CarolTea/OrbitKit_MVP/v0.2.0/packages/sdk.tgz
+npm install https://raw.githubusercontent.com/CarolTea/OrbitKit_MVP/v0.2.0/packages/react.tgz
 ```
 
 Save this as `deposit.mjs` and run `node deposit.mjs` on your backend.
