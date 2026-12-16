@@ -11,7 +11,7 @@
 <h1>Your app runs<br>on Stellar.<br><span>Your customers<br>don’t have to.</span></h1>
 <p>Accept USDC from Arc, Ethereum and Solana with one SDK. OrbitKit matches each deposit to the right customer in your Stellar app.</p>
 <div class="actions"><a class="btn" href="#demo">Try the demo ↓</a><a href="#video">Watch demo</a><a href="#developers">SDK ↓</a><a href="https://drive.google.com/file/d/1qO8SvfQuIiHE_qh-8uTCezOEed6R9fOx/view?usp=drive_link">Pitch deck ↗</a></div>
-<button class="cmd" data-copy="local"><code id="local">npx --yes https://raw.githubusercontent.com/CarolTea/OrbitKit_MVP/v0.5.0/packages/console.tgz</code><span>Copy</span></button>
+<button class="cmd" data-copy="local"><code id="local">npx --yes @orbitkitweb3/console@0.5.0</code><span>Copy</span></button>
 <div class="hint">Local sandbox · Node.js 24.5+ · No wallet required</div></div>
 <img src="orbit.svg" alt="" class="art"></section>
 <div class="light" id="demo"><section>
@@ -30,7 +30,7 @@
 <p id="guide">Run in a trusted folder with Node.js 24.5+ and npm. Open http://127.0.0.1:4173 and select Sandbox to create a payment link.</p>
 <a id="docs" href="https://github.com/CarolTea/OrbitKit_MVP#start-without-cloning">Read the guide ↗</a></div>
 <div>
-<aside><button data-copy="install"><code id="install">npx --yes https://raw.githubusercontent.com/CarolTea/OrbitKit_MVP/v0.5.0/packages/console.tgz</code><span>Copy</span></button>
+<aside><button data-copy="install"><code id="install">npx --yes @orbitkitweb3/console@0.5.0</code><span>Copy</span></button>
 <div id="extra"><pre>Open http://127.0.0.1:4173
 
 Select Sandbox
@@ -63,7 +63,7 @@ export function Checkout({ sessionId }) {
 <div><p>Imagine Maria buys USDC with Brazilian reais. Her local provider sends it to her Solana wallet. With OrbitKit, she could choose Solana at checkout and fund a Stellar remittance app.</p><p>The provider handles the fiat purchase. OrbitKit starts with USDC in a compatible wallet. This example illustrates a potential use case.</p></div></section></div>
 <section id="pricing"><div><small>04 / PRICING</small><h2>Free on testnet</h2><p>Explore the open-source SDK and hosted sandbox. The MVP uses shared test destinations. No mainnet funds or user withdrawals.</p><a class="btn" href="https://orbitkitweb3.vercel.app">Open console ↗</a></div>
 <div><small>PLANNED HOSTED SERVICE</small><h3>OrbitKit · $20/month</h3><p>Standard account deposits.</p><h3>Smart Treasury · $99/month</h3><p>Programmable vault deposits. Both proposed plans add 0.1% of settled volume, excluding network fees.</p></div></section>
-</main><footer><img src="logo-dark.svg" width="116" alt="OrbitKit"><a href="https://www.npmjs.com/package/@orbitkitweb3/sdk">npm ↗</a><a href="https://github.com/CarolTea/OrbitKit_MVP">GitHub ↗</a></footer>
+</main><footer><img src="logo-dark.svg" width="116" alt="OrbitKit"><a href="https://www.npmjs.com/package/@orbitkitweb3/sdk/v/0.5.0">npm ↗</a><a href="https://github.com/CarolTea/OrbitKit_MVP">GitHub ↗</a></footer>
 <script>
 const source=document.getElementById('source'),run=document.getElementById('run'),result=document.querySelector('output');
 function reset(){result.textContent='Simulation only. No funds move.';run.textContent='Simulate deposit →';run.dataset.done=''}
@@ -78,10 +78,10 @@ run.onclick=()=>{if(run.dataset.done)return reset();treasury.disabled=source.dis
 const byId=id=>document.getElementById(id)
 const options=[
 [byId('local').textContent,byId('guide').textContent,'start-without-cloning',byId('extra').innerHTML],
-['npm install https://raw.githubusercontent.com/CarolTea/OrbitKit_MVP/v0.5.0/packages/sdk.tgz','Create a free workspace in the console. Set ORBIT_API_KEY on your backend, save the example as deposit.mjs and run node deposit.mjs. Check settlement before crediting a balance.','use-the-hosted-api',byId('sdk').innerHTML],
-['npm install @orbitkitweb3/react','For React 18+, create a hosted deposit with the backend SDK first. Pass deposit.id as sessionId. Keep your API key on the server.','integrate',byId('react').innerHTML],
+['npm install @orbitkitweb3/sdk@0.5.0','Create a free workspace in the console. Set ORBIT_API_KEY on your backend, save the example as deposit.mjs and run node deposit.mjs. Check settlement before crediting a balance.','use-the-hosted-api',byId('sdk').innerHTML],
+['npm install @orbitkitweb3/react@0.5.0','For React 18+, create a hosted deposit with the backend SDK first. Pass deposit.id as sessionId. Keep your API key on the server.','integrate',byId('react').innerHTML],
 ['git clone https://github.com/CarolTea/OrbitKit_MVP.git\ncd OrbitKit_MVP\nnpm ci\nnpm test\nnpm run build\nnpm start','Use Node.js 24.5+ and npm. After the tests and build, open http://127.0.0.1:4173 and choose Verify recorded deposits.','run-from-source','']]
-options.push(['npm install https://raw.githubusercontent.com/CarolTea/OrbitKit_MVP/v0.5.0/packages/sdk.tgz','Create a workspace in the console and set ORBIT_API_KEY on the server. At checkout, simulate a deposit from Arc, Ethereum or Solana. Use Testnet only with test assets.','smart-treasury',byId('sdk').innerHTML.replace("mode: 'Sandbox'","treasury: 'smart',\n  mode: 'Sandbox'")])
+options.push(['npm install @orbitkitweb3/sdk@0.5.0','Create a workspace in the console and set ORBIT_API_KEY on the server. At checkout, simulate a deposit from Arc, Ethereum or Solana. Use Testnet only with test assets.','smart-treasury',byId('sdk').innerHTML.replace("mode: 'Sandbox'","treasury: 'smart',\n  mode: 'Sandbox'")])
 const views=document.querySelectorAll('[data-view]')
 views.forEach((btn,i)=>btn.onclick=()=>{
  views.forEach(v=>v.setAttribute('aria-pressed',String(btn===v)))

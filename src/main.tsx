@@ -649,10 +649,7 @@ function App() {
                 For Smart Treasury, add <code>treasury: &quot;smart&quot;</code>{" "}
                 to createDeposit.
               </p>
-              <pre>
-                npm install
-                https://raw.githubusercontent.com/CarolTea/OrbitKit_MVP/v0.5.0/packages/sdk.tgz
-              </pre>
+              <pre>npm install @orbitkitweb3/sdk@0.5.0</pre>
               <pre>{`import { OrbitKit } from '@orbitkitweb3/sdk'
 const kit = new OrbitKit({ baseUrl: '${location.origin}', apiKey: process.env.ORBIT_API_KEY })
 const deposit = await kit.createDeposit({ customerId: 'order-42', amount: '1.00', mode: '${mode}' })

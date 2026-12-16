@@ -21,12 +21,12 @@ OrbitKit lets apps accept USDC from three networks and match each deposit to the
 
 ## Quick start
 
-Use the GitHub v0.5.0 packages below for all three Smart Treasury routes.
+Install version 0.5.0 from npm for all three Smart Treasury routes. Choose the [console](https://www.npmjs.com/package/@orbitkitweb3/console/v/0.5.0) to try the checkout or the [SDK](https://www.npmjs.com/package/@orbitkitweb3/sdk/v/0.5.0) to integrate it into your app.
 
 With Node.js 24.5+ and npm, run the local console in a trusted folder.
 
 ```sh
-npx --yes https://raw.githubusercontent.com/CarolTea/OrbitKit_MVP/v0.5.0/packages/console.tgz
+npx --yes @orbitkitweb3/console@0.5.0
 ```
 
 Open http://127.0.0.1:4173 and choose **Sandbox**. [Run the walkthrough](#start-without-cloning), [integrate the SDK](#integrate) or [build from source](#run-from-source).
@@ -88,7 +88,7 @@ The mint and final transfer are atomic inside the Stellar router call. The burn 
 
 Open [OrbitKit Cloud](https://orbitkitweb3.vercel.app/) and select **Create free workspace**. Save the key when it appears. Anyone holding it can access that workspace. The dashboard keeps it in session storage until sign-out or tab closure. Store it in your backend secret manager as `ORBIT_API_KEY`. Use **Developers → Revoke workspace key** to invalidate access permanently.
 
-Install `npm install https://raw.githubusercontent.com/CarolTea/OrbitKit_MVP/v0.5.0/packages/sdk.tgz` and run this in your backend.
+Install `npm install @orbitkitweb3/sdk@0.5.0` and run this in your backend.
 
 ```js
 import { OrbitKit } from '@orbitkitweb3/sdk'
@@ -109,7 +109,7 @@ Use `origin="https://orbitkitweb3.vercel.app"` on the React component. Pass only
 Run this command from a trusted project folder with Node.js 24.5+ and npm.
 
 ```sh
-npx --yes https://raw.githubusercontent.com/CarolTea/OrbitKit_MVP/v0.5.0/packages/console.tgz
+npx --yes @orbitkitweb3/console@0.5.0
 ```
 
 Open http://127.0.0.1:4173 and select **Customers → Add customer**. Use an opaque customer reference. In **Sandbox**, click the customer to create a payment link. No wallet or account is required. Links on 127.0.0.1 work on this device only. The console stores its database and optional Testnet key under `.orbitkit/.private` in the current directory. Keep that directory private. Restart from the same directory to reuse it.
@@ -161,8 +161,8 @@ The checkout checks that Circle offers a zero-fee Standard burn for the chosen r
 For local development keep the console running. For hosted use follow [the hosted guide](#use-the-hosted-api). In another terminal inside your app install the SDK. The second package is optional for apps using React 18+.
 
 ```sh
-npm install https://raw.githubusercontent.com/CarolTea/OrbitKit_MVP/v0.5.0/packages/sdk.tgz
-npm install @orbitkitweb3/react
+npm install @orbitkitweb3/sdk@0.5.0
+npm install @orbitkitweb3/react@0.5.0
 ```
 
 Save this as `deposit.mjs` and run `node deposit.mjs` on your backend.
