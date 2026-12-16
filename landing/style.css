@@ -38,3 +38,6 @@ video{width:100%;border-radius:12px;background:#102a37;aspect-ratio:1280/884} .h
 .plan-end{display:flex;align-items:center;justify-content:space-between;gap:24px;flex-wrap:wrap}
 @media(min-width:851px){#video{grid-template-columns:1.35fr 1fr;gap:6%}}
 @media(max-width:480px){.receipt{font-size:14px}.row{flex-wrap:wrap}#smart h3 small{margin-left:0}.proof{margin-top:20px}}
+@media(min-width:851px){#pricing{grid-template-columns:repeat(3,minmax(0,1fr));column-gap:clamp(20px,3vw,48px)}}
+.cmd code{overflow-wrap:anywhere;white-space:normal}
+.proof .receipt+h3{margin-top:32px}

@@ -101,7 +101,24 @@ export function smartHook(address) {
   header.writeUInt32BE(router.length, 28);
   return hex(Buffer.concat([header, Buffer.from(router + address)]));
 }
-export function destination(base, id, treasury = "classic") {
+export function destination(
+  base,
+  id,
+  treasury = "classic",
+  destinationAddress,
+  sessionId,
+) {
+  if (treasury === "direct") {
+    const address = destinationAddress;
+    return {
+      treasury,
+      address,
+      base: address,
+      hook: "0x" + directHook(address, sessionId),
+    };
+  }
+  if (destinationAddress !== undefined)
+    throw Error("Destination address requires Direct");
   if (treasury === "smart") {
     const address = smartAddress(id);
     return {
@@ -137,4 +154,52 @@ export async function checkSmart() {
     )
       throw Error("Smart Treasury unavailable. Do not burn.");
   });
+}
+
+// Circle forwards only the length-prefixed G address. Bind the trailing
+// 16 bytes to this deposit to distinguish equal payments to one wallet.
+export function directHook(address, sessionId) {
+  if (
+    typeof address !== "string" ||
+    !S.StrKey.isValidEd25519PublicKey(address) ||
+    address === issuer ||
+    S.StrKey.decodeEd25519PublicKey(address).every((x) => x === 0)
+  )
+    throw Error("Use a valid Stellar G address");
+  if (
+    typeof sessionId !== "string" ||
+    !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(
+      sessionId,
+    )
+  )
+    throw Error("Invalid deposit ID");
+  const header = Buffer.alloc(32);
+  header.writeUInt32BE(address.length, 28);
+  return hex(
+    Buffer.concat([
+      header,
+      Buffer.from(address),
+      Buffer.from(sessionId.replaceAll("-", ""), "hex"),
+    ]),
+  );
+}
+export async function checkDirect(address, units) {
+  const a = await balance(address).catch(() => {
+    throw Error(
+      "Wallet unavailable. Check Stellar Testnet activation before paying.",
+    );
+  });
+  const b = a.balances.find(
+    (v) => v.asset_code === "USDC" && v.asset_issuer === issuer,
+  );
+  const scale = (x) => BigInt(x.replace(".", ""));
+  if (
+    a.account_id !== address ||
+    !b?.is_authorized ||
+    scale(b.limit) - scale(b.balance) - scale(b.buying_liabilities) <
+      BigInt(units) * 10n
+  )
+    throw Error(
+      "Check the wallet’s Stellar Testnet USDC trustline and available capacity",
+    );
 }

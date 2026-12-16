@@ -39,6 +39,14 @@ try {
     await p.locator(".checkout .route").filter({ hasText: source }).waitFor();
     await p.getByLabel("Close").click();
   }
+  await p.getByText("New deposit").click();
+  await p.getByLabel("Destination").selectOption("direct");
+  await p.getByText("Use sample wallet").click();
+  await p.getByText("Create payment link").click();
+  await p.getByText("Direct · Verify", { exact: false }).waitFor();
+  await p.getByText("Simulate deposit").click();
+  await p.getByText("Deposit settled").waitFor();
+  await p.getByLabel("Close").click();
   await p.setViewportSize({ width: 375, height: 800 });
   assert(
     await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth),

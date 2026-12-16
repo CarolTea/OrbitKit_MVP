@@ -56,10 +56,13 @@ test("Hosted signatures reject a different workspace, modified bytes and stale t
   );
   assert(!(await verifyWebhook(raw, headers, secret)));
 });
-test("Recorded testnet receipts produce the expected webhook fields across both models", () => {
+test("Recorded testnet receipts produce the expected webhook fields across all models", () => {
   const read = (f) => JSON.parse(readFileSync("evidence/" + f + ".json"));
   const rows = [
     ...read("deposits"),
+    ...["102", "ethereum-102", "solana-102"].map(
+      (x) => read("direct/" + x).record,
+    ),
     ...["102", "103", "ethereum-102", "solana-102"].map(
       (x) => read("smart/" + x).record,
     ),
@@ -75,10 +78,12 @@ test("Recorded testnet receipts produce the expected webhook fields across both 
     assert.equal(e.type, "deposit.settled");
     assert.equal(e.id, row.id);
     assert.equal(e.amount, (row.units / 1e6).toFixed(6));
+    if (row.treasury === "direct")
+      assert.equal(e.destinationAddress, row.address);
     combinations.add(e.source + e.treasury);
     assert(!("stellar" in event({ ...row, mode: "Sandbox" })));
   }
-  assert.equal(combinations.size, 6);
+  assert.equal(combinations.size, 9);
 });
 test("Webhook delivery retries failures and stops after four attempts", async (t) => {
   const statuses = [],

@@ -10,11 +10,16 @@ const browser = await chromium.launch({
 });
 const url = process.env.BASE_URL || "http://127.0.0.1:4173";
 try {
-  for (const treasury of ["classic", "smart"]) {
+  for (const treasury of ["classic", "direct", "smart"]) {
+    const wallet = JSON.parse(
+      fs.readFileSync("evidence/direct/102.json"),
+    ).record;
     const dest =
-      treasury === "smart"
-        ? destination(null, 102, "smart")
-        : { address: d.address, hook: "0x" + hook(d.address) };
+      treasury === "direct"
+        ? destination(null, 102, "direct", wallet.address, wallet.id)
+        : treasury === "smart"
+          ? destination(null, 102, "smart")
+          : { address: d.address, hook: "0x" + hook(d.address) };
     const p = await browser.newPage({ viewport: { width: 375, height: 800 } });
     p.setDefaultTimeout(6000);
     let tracked = false;

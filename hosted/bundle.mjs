@@ -23,15 +23,16 @@ const records = JSON.parse(read("evidence/deposits.json")).map((row) => ({
   row,
   ...JSON.parse(read("evidence/" + receiptName(row))),
 }));
-for (const file of fs
-  .readdirSync("evidence/smart")
-  .filter((name) => name.endsWith(".json"))
-  .sort()) {
-  const {
-    record: row,
-    message,
-    events,
-  } = JSON.parse(read("evidence/smart/" + file));
-  records.push({ row, message, events });
-}
+for (const folder of ["smart", "direct"])
+  for (const file of fs
+    .readdirSync("evidence/" + folder)
+    .filter((name) => name.endsWith(".json"))
+    .sort()) {
+    const {
+      record: row,
+      message,
+      events,
+    } = JSON.parse(read("evidence/" + folder + "/" + file));
+    records.push({ row, message, events });
+  }
 fs.writeFileSync(root + "hosted/receipts.json", JSON.stringify(records));

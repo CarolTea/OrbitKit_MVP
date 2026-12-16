@@ -14,6 +14,8 @@ export function ledger(file) {
     const event = {
       id: d.id,
       type: "deposit.settled",
+      treasury: d.treasury ?? "classic",
+      ...(d.treasury === "direct" ? { destinationAddress: d.address } : {}),
       mode: d.mode,
       customer: d.customer,
       units: d.units,

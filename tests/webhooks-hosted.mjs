@@ -23,12 +23,16 @@ try {
   await assert.rejects(b.testWebhook(), /first/);
   const test = await a.testWebhook();
   const ids = [test.id];
-  for (const treasury of ["classic", "smart"])
+  for (const treasury of ["classic", "smart", "direct"])
     for (const source of ["arc", "ethereum", "solana"]) {
       const d = await a.createDeposit({
         customerId: "customer-test",
         amount: "0.10",
         treasury,
+        destinationAddress:
+          treasury === "direct"
+            ? "GCR62IQJN2GGCTIBYGDLWDU2KLH6N2JOOBCX6XDAH42L7D3QH5QWYC3I"
+            : undefined,
       });
       assert((await publicApi.simulate(d.id, source)).fresh);
       assert(!(await publicApi.simulate(d.id, source)).fresh);
@@ -37,7 +41,7 @@ try {
   for (let i = 0; i < 16; i++) {
     const state = await a.getWebhook();
     assert(!JSON.stringify(state).includes(hook.secret));
-    assert.equal(state.deliveries.length, 7);
+    assert.equal(state.deliveries.length, 10);
     assert.deepEqual(new Set(state.deliveries.map((d) => d.id)), new Set(ids));
     const done = state.deliveries.filter(
       (d) => d.status === "delivered" && d.code === 200,
@@ -45,11 +49,11 @@ try {
     console.log(
       "Signed deliveries",
       done.length,
-      "of 7",
+      "of 10",
       state.deliveries[0].status,
       state.deliveries[0].code,
     );
-    if (done.length === 7) break;
+    if (done.length === 10) break;
     if (i === 15) throw Error("Delivery timeout");
     await new Promise((r) => setTimeout(r, 6000));
   }

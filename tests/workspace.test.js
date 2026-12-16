@@ -48,6 +48,22 @@ test(
     await assert.rejects(first.customer(" abc"));
     assert.ok((await fetch(url + "/v1/proof")).ok);
     const checkout = orbit(url);
+    const direct = {
+      customerId: "abc",
+      amount: "0.1",
+      treasury: "direct",
+      destinationAddress:
+        "GCR62IQJN2GGCTIBYGDLWDU2KLH6N2JOOBCX6XDAH42L7D3QH5QWYC3I",
+    };
+    await assert.rejects(
+      sdk.createDeposit({ ...direct, destinationAddress: "G123" }),
+    );
+    for (const source of ["arc", "ethereum", "solana"]) {
+      const d = await sdk.createDeposit(direct);
+      assert.equal(d.address, direct.destinationAddress);
+      assert.equal((await checkout.simulate(d.id, source)).fresh, true);
+      assert.equal((await checkout.simulate(d.id, source)).fresh, false);
+    }
     const smart = await sdk.createDeposit({
       customerId: "abc",
       amount: "1",

@@ -44,6 +44,7 @@ export function event(d) {
     customer: d.customer,
     mux: d.mux,
     treasury: d.treasury ?? "classic",
+    ...(d.treasury === "direct" ? { destinationAddress: d.address } : {}),
     amount: (d.units / 1e6).toFixed(6),
     units: d.units,
     asset: "USDC",

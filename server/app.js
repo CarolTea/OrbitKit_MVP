@@ -5,7 +5,7 @@ import fs from "node:fs";
 import { randomUUID, randomBytes, createHash } from "node:crypto";
 import { Keypair } from "@stellar/stellar-sdk";
 import { ledger, sign } from "./store.js";
-import { target, destination, checkSmart, key } from "./chain.js";
+import { target, destination, checkDirect, checkSmart, key } from "./chain.js";
 import { checkFee, check, advance, validate, verifyEvents } from "./bridge.js";
 fs.mkdirSync(".private", { recursive: true, mode: 0o700 });
 const { db, list, save, settle } = ledger(".private/orbit.db");
@@ -130,13 +130,16 @@ const server = http
         const proof = JSON.parse(
           fs.readFileSync(asset("evidence/deposits.json")),
         );
-        for (const file of fs
-          .readdirSync(asset("evidence/smart/"))
-          .filter((name) => name.endsWith(".json"))
-          .sort())
-          proof.push(
-            JSON.parse(fs.readFileSync(asset("evidence/smart/" + file))).record,
-          );
+        for (const folder of ["smart", "direct"])
+          for (const file of fs
+            .readdirSync(asset("evidence/" + folder + "/"))
+            .filter((name) => name.endsWith(".json"))
+            .sort())
+            proof.push(
+              JSON.parse(
+                fs.readFileSync(asset("evidence/" + folder + "/" + file)),
+              ).record,
+            );
         const audit = ledger(":memory:");
         try {
           for (const record of proof) {
@@ -218,13 +221,22 @@ const server = http
         if (mode === "Testnet") {
           if (!base)
             throw Error("Run orbitkit setup or npm run setup, then restart");
-          await check();
+          if (body.treasury !== "direct") await check();
         }
         const treasury = mode === "Testnet" ? base : fake;
         const { mux: muxId } = register(owner, customer);
-        const dest = destination(treasury, muxId, body.treasury);
+        const sessionId = randomUUID();
+        const dest = destination(
+          treasury,
+          muxId,
+          body.treasury,
+          body.destinationAddress,
+          sessionId,
+        );
+        if (mode === "Testnet" && body.treasury === "direct")
+          await checkDirect(dest.address, units);
         const row = {
-          id: randomUUID(),
+          id: sessionId,
           customer,
           units,
           mode,
@@ -257,7 +269,11 @@ const server = http
       ) {
         await Promise.all([
           checkFee(source),
-          current.treasury === "smart" ? checkSmart() : check(),
+          current.treasury === "direct"
+            ? checkDirect(current.address, current.units)
+            : current.treasury === "smart"
+              ? checkSmart()
+              : check(),
         ]);
         return json({ source, bridgeFee: 0 });
       }

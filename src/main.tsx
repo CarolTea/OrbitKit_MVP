@@ -229,7 +229,17 @@ function Checkout({
         </a>
       )}
       <p>
-        Recipient #{row.mux} · {short(row.address)}{" "}
+        {row.treasury === "direct" ? (
+          <strong style={{ overflowWrap: "anywhere" }}>
+            Direct · Verify the receiving wallet before paying
+            <br />
+            {row.address}
+          </strong>
+        ) : (
+          <>
+            Recipient #{row.mux} · {short(row.address)}
+          </>
+        )}{" "}
         <CopyText value={row.address} />
       </p>
       {!done && row.status === "Awaiting" && !direct && (
@@ -355,8 +365,8 @@ function Welcome() {
           <>
             <p>
               Create one deposit link for Arc, Ethereum or Solana. Try Sandbox
-              without a wallet, or use test assets with the shared Stellar
-              treasury.
+              without a wallet, or send test assets to an individual wallet,
+              shared account or Soroban vault.
             </p>
             <button
               disabled={waiting}
@@ -469,9 +479,9 @@ function Webhooks() {
         Settlement webhooks <span>{data?.host ?? "Not connected"}</span>
       </h3>
       <p>
-        Receive a signed POST when a Standard or Smart Treasury deposit settles.
-        Both Sandbox and Testnet events go to this endpoint. Use the demo
-        receiver to try it without a server.
+        Receive a signed POST when a Standard, Direct or Smart Treasury deposit
+        settles. Both Sandbox and Testnet events go to this endpoint. Use the
+        demo receiver to try it without a server.
       </p>
       <form
         onSubmit={(e) => {
@@ -555,7 +565,11 @@ function Webhooks() {
               <b>{d.type}</b> · {d.mode}{" "}
               {d.source && " · " + routes[d.source].label}{" "}
               {d.treasury &&
-                (d.treasury === "smart" ? " · Smart Treasury" : " · Standard")}
+                (d.treasury === "direct"
+                  ? " · Direct"
+                  : d.treasury === "smart"
+                    ? " · Smart Treasury"
+                    : " · Standard")}
               <div>
                 {new Date(d.created_at).toLocaleString()} ·{" "}
                 <code title={d.id}>{short(d.id)}</code>
@@ -582,7 +596,10 @@ function Webhooks() {
 }
 
 function App() {
-  const [smart, setSmart] = useState(false);
+  const [model, setModel] =
+      useState<NonNullable<Session["treasury"]>>("classic"),
+    [recipient, setRecipient] = useState("");
+  const smart = model === "smart";
   const [mode, M] = useState<Session["mode"]>("Sandbox"),
     [rows, R] = useState<Session[]>([]),
     [page, P] = useState(0),
@@ -645,8 +662,14 @@ function App() {
         name,
         Math.round(Number(val) * 1e6),
         mode,
-        smart ? "smart" : undefined,
+        model,
+        model === "direct" ? recipient.trim() : undefined,
       );
+      if (
+        model === "direct" &&
+        (d.treasury !== "direct" || d.address !== recipient.trim())
+      )
+        throw Error("The checkout did not confirm this wallet.");
       await refresh();
       C(await api.config());
       I(d.id);
@@ -659,14 +682,15 @@ function App() {
   const people = Object.keys(config.customers ?? {});
   const [issued, setIssued] = useState("");
   const start = (x = people[0] ?? "") => {
-    setSmart(false);
+    setModel("classic");
+    setRecipient("");
     A(x);
     I("new");
     E("");
   };
   const clients = (
     <section>
-      <h3>Customer balances</h3>
+      <h3>Deposits by customer</h3>
       <button
         className="primary"
         onClick={async () => {
@@ -731,7 +755,7 @@ function App() {
           {title[page]}
           <a
             className="download"
-            href="https://github.com/CarolTea/OrbitKit_MVP/archive/refs/tags/v0.6.0.zip"
+            href="https://github.com/CarolTea/OrbitKit_MVP/archive/refs/tags/v0.7.0.zip"
           >
             Download source ↓
           </a>
@@ -785,7 +809,9 @@ function App() {
                     {fmt(sum())} <em>USDC</em>
                   </h1>
                   <span>
-                    {paid.some((d) => d.treasury === "smart")
+                    {paid.some(
+                      (d) => d.treasury === "smart" || d.treasury === "direct",
+                    )
                       ? "All destinations"
                       : mode === "Sandbox"
                         ? "Sandbox treasury"
@@ -794,9 +820,10 @@ function App() {
                           : "Run orbitkit setup"}{" "}
                     {mode === "Testnet" &&
                       config.base &&
-                      !paid.some((d) => d.treasury === "smart") && (
-                        <CopyText value={config.base} />
-                      )}
+                      !paid.some(
+                        (d) =>
+                          d.treasury === "smart" || d.treasury === "direct",
+                      ) && <CopyText value={config.base} />}
                   </span>
                 </div>
               </div>
@@ -831,10 +858,15 @@ function App() {
                 customer.
               </p>
               <p>
-                For Smart Treasury, add <code>treasury: &quot;smart&quot;</code>{" "}
-                to createDeposit.
+                For Direct, set <code>treasury: &quot;direct&quot;</code> and
+                pass a verified Stellar G address as{" "}
+                <code>destinationAddress</code>. For Smart Treasury, add{" "}
+                <code>treasury: &quot;smart&quot;</code> to createDeposit.
               </p>
-              <pre>npm install https://raw.githubusercontent.com/CarolTea/OrbitKit_MVP/v0.6.0/packages/sdk.tgz</pre>
+              <pre>
+                npm install
+                https://raw.githubusercontent.com/CarolTea/OrbitKit_MVP/v0.7.0/packages/sdk.tgz
+              </pre>
               <pre>{`import { OrbitKit } from '@orbitkitweb3/sdk'
 const kit = new OrbitKit({ baseUrl: '${location.origin}', apiKey: process.env.ORBIT_API_KEY })
 const deposit = await kit.createDeposit({ customerId: 'order-42', amount: '1.00', mode: '${mode}' })
@@ -864,7 +896,7 @@ console.log(deposit.checkoutUrl)`}</pre>
                 </>
               )}
               <p>
-                <a href="https://github.com/CarolTea/OrbitKit_MVP/archive/refs/tags/v0.6.0.zip">
+                <a href="https://github.com/CarolTea/OrbitKit_MVP/archive/refs/tags/v0.7.0.zip">
                   Download SDK, source and evidence ↓
                 </a>
               </p>
@@ -954,7 +986,11 @@ console.log(deposit.checkoutUrl)`}</pre>
                       <Avatar name={d.customer} />
                       <span>
                         {d.customer}
-                        {d.treasury === "smart" ? " · Smart" : ""}
+                        {d.treasury === "direct"
+                          ? " · Direct"
+                          : d.treasury === "smart"
+                            ? " · Smart"
+                            : ""}
                         <small>
                           {d.source
                             ? routes[d.source].label
@@ -982,8 +1018,9 @@ console.log(deposit.checkoutUrl)`}</pre>
             <section className="proof">
               <h3>Stellar Testnet receipts</h3>
               <p>
-                Compare account and Smart Treasury receipts. Verify recorded
-                Circle messages and Stellar events in an isolated ledger.
+                Compare Standard, Direct and Smart Treasury receipts. Verify
+                recorded Circle messages and Stellar events in an isolated
+                ledger.
               </p>
               <button onClick={verify} className="primary">
                 Verify recorded deposits <Check />
@@ -991,8 +1028,12 @@ console.log(deposit.checkoutUrl)`}</pre>
               {proof.map((p) => (
                 <div className="record" key={p.id}>
                   <b>
-                    {p.treasury === "smart" ? "Smart Treasury" : "Account"} ·{" "}
-                    {p.customer} · #{p.mux}
+                    {p.treasury === "direct"
+                      ? "Direct"
+                      : p.treasury === "smart"
+                        ? "Smart Treasury"
+                        : "Account"}{" "}
+                    · {p.customer} · #{p.mux}
                   </b>{" "}
                   · {fmt(p.units)} USDC · Unique nonce ·{" "}
                   <a
@@ -1064,13 +1105,43 @@ console.log(deposit.checkoutUrl)`}</pre>
                 <label>
                   Destination
                   <select
-                    value={smart ? "smart" : "classic"}
-                    onChange={(e) => setSmart(e.target.value === "smart")}
+                    value={model}
+                    onChange={(e) => setModel(e.target.value as typeof model)}
                   >
                     <option value="classic">Stellar account</option>
+                    <option value="direct">Direct · Individual wallet</option>
                     <option value="smart">Smart Treasury (experimental)</option>
                   </select>
                 </label>
+                {model === "direct" && (
+                  <>
+                    <label>
+                      Recipient wallet
+                      <input
+                        autoComplete="off"
+                        placeholder="G…"
+                        value={recipient}
+                        onChange={(e) => setRecipient(e.target.value)}
+                      />
+                    </label>
+                    {mode === "Sandbox" && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setRecipient(
+                            "GCR62IQJN2GGCTIBYGDLWDU2KLH6N2JOOBCX6XDAH42L7D3QH5QWYC3I",
+                          )
+                        }
+                      >
+                        Use sample wallet
+                      </button>
+                    )}
+                    <p>
+                      Verify the full address with the customer. Testnet
+                      requires an active Stellar account with a USDC trustline.
+                    </p>
+                  </>
+                )}
                 {smart && <p>Shared test vault · No withdrawals</p>}
                 <label>
                   Amount in USDC

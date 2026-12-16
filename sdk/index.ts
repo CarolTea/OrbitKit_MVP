@@ -1,7 +1,7 @@
 export type Source = "arc" | "ethereum" | "solana";
 export type Session = {
   id: string;
-  treasury?: "classic" | "smart";
+  treasury?: "classic" | "smart" | "direct";
   router?: string;
   mode: "Testnet" | "Sandbox";
   customer: string;
@@ -19,6 +19,36 @@ export type Session = {
   stellar?: string;
   error?: string;
 };
+export type CreateDepositInput = {
+  customerId: string;
+  amount: string;
+  mode?: Session["mode"];
+} & (
+  | { treasury: "direct"; destinationAddress: string }
+  | { treasury?: "classic" | "smart"; destinationAddress?: never }
+);
+
+/** Verify the wallet and the order embedded in the forwarder's hook, even on an older server. */
+function directMatches(d: Session, address: string) {
+  if (
+    !/^G[A-Z2-7]{55}$/.test(address) ||
+    !/^([a-f0-9]{8})-([a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(d.id)
+  )
+    return false;
+  const encoded = Array.from(new TextEncoder().encode(address), (b) =>
+    b.toString(16).padStart(2, "0"),
+  ).join("");
+  return (
+    d.treasury === "direct" &&
+    d.address === address &&
+    d.base === address &&
+    d.hook ===
+      "0x" +
+        address.length.toString(16).padStart(64, "0") +
+        encoded +
+        d.id.replaceAll("-", "")
+  );
+}
 export type WebhookStatus = {
   host: string | null;
   deliveries: Array<{
@@ -26,7 +56,7 @@ export type WebhookStatus = {
     type: "webhook.test" | "deposit.settled";
     mode: Session["mode"];
     source: Source | null;
-    treasury: "smart" | "classic" | null;
+    treasury: "smart" | "classic" | "direct" | null;
     created_at: string;
     status:
       "queued" | "sending" | "delivered" | "retrying" | "failed" | "cancelled";
@@ -55,7 +85,9 @@ export function orbit(url = "", key = "") {
       units: number,
       mode: Session["mode"],
       treasury?: Session["treasury"],
-    ): Promise<Session> => api("deposits", { customer, units, mode, treasury }),
+      destinationAddress?: string,
+    ): Promise<Session> =>
+      api("deposits", { customer, units, mode, treasury, destinationAddress }),
     get: (id: string): Promise<Session> =>
       api("deposits/" + encodeURIComponent(id)),
     list: (): Promise<Session[]> => api("deposits"),
@@ -112,17 +144,35 @@ export class OrbitKit {
     amount,
     mode = "Sandbox",
     treasury,
-  }: {
-    customerId: string;
-    amount: string;
-    mode?: Session["mode"];
-    treasury?: Session["treasury"];
-  }) {
+    destinationAddress,
+  }: CreateDepositInput) {
     if (typeof amount !== "string" || !/^\d{1,3}(\.\d{1,6})?$/.test(amount))
       throw Error("Use a decimal USDC string with up to six decimals");
     const [whole, fraction = ""] = amount.split(".");
     const units = Number(whole) * 1e6 + Number(fraction.padEnd(6, "0"));
-    const session = await this.api.create(customerId, units, mode, treasury);
+    if (
+      treasury === "direct"
+        ? !destinationAddress
+        : destinationAddress !== undefined
+    )
+      throw Error(
+        "Direct requires a destination address. Omit it for other models.",
+      );
+    const session = await this.api.create(
+      customerId,
+      units,
+      mode,
+      treasury,
+      destinationAddress,
+    );
+    if (
+      treasury === "direct" &&
+      (session.mode !== mode ||
+        session.customer !== customerId ||
+        session.units !== units ||
+        !directMatches(session, destinationAddress))
+    )
+      throw Error("Direct destination mismatch. Do not pay.");
     if (treasury === "smart" && session.treasury !== "smart")
       throw Error("Upgrade your OrbitKit server for Smart Treasury");
     return { ...session, checkoutUrl: this.origin + "/?pay=" + session.id };
@@ -158,5 +208,39 @@ export async function verifyWebhook(
     key,
     Uint8Array.from(sig.match(/../g)!, (x) => parseInt(x, 16)),
     encoder.encode(time + "." + raw),
+  );
+}
+
+/** Match a verified webhook to the original Testnet Direct checkout. Does not verify signatures or deduplicate. */
+export function matchesDirectSettlement(
+  event: unknown,
+  expected: Session,
+): boolean {
+  if (
+    !event ||
+    typeof event !== "object" ||
+    expected.treasury !== "direct" ||
+    expected.mode !== "Testnet"
+  )
+    return false;
+  const e = event as Record<string, unknown>;
+  return (
+    e.type === "deposit.settled" &&
+    e.mode === "Testnet" &&
+    e.treasury === "direct" &&
+    e.destination === "stellar" &&
+    e.asset === "USDC" &&
+    e.id === expected.id &&
+    e.customer === expected.customer &&
+    e.units === expected.units &&
+    e.destinationAddress === expected.address &&
+    typeof e.stellar === "string" &&
+    /^[a-f0-9]{64}$/.test(e.stellar) &&
+    typeof e.sourceTx === "string" &&
+    e.sourceTx.length > 0 &&
+    (e.source === "arc" || e.source === "ethereum" || e.source === "solana") &&
+    (!expected.source || e.source === expected.source) &&
+    (!expected.sourceTx || e.sourceTx === expected.sourceTx) &&
+    (!expected.stellar || e.stellar === expected.stellar)
   );
 }

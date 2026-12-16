@@ -4,6 +4,7 @@ import * as S from "@stellar/stellar-sdk";
 import {
   hook,
   smartHook,
+  directHook,
   router,
   vault,
   smartAddress,
@@ -55,7 +56,14 @@ export function validate(message, d) {
       d.address !== smartAddress(d.mux))
   )
     throw Error("Message does not match deposit");
-  const payload = smart ? smartHook(d.address) : hook(d.address);
+  if (d.treasury === "direct" && (!d.source || d.address !== d.base))
+    throw Error("Message does not match deposit");
+  const payload =
+    d.treasury === "direct"
+      ? directHook(d.address, d.id)
+      : smart
+        ? smartHook(d.address)
+        : hook(d.address);
   // Circle CCTP v2 header (148 bytes), followed by BurnMessage v2.
   const bytes = (offset) => hex(raw.subarray(offset, offset + 32));
   if (
@@ -113,8 +121,9 @@ export function verifyEvents(events, d) {
       e.topics[0] === "transfer" &&
       e.topics[1] === (smart ? router : forwarder) &&
       e.topics[2] === d.base &&
-      e.data.to_muxed_id === BigInt(d.mux) &&
-      e.data.amount === amount,
+      (d.treasury === "direct"
+        ? d.address === d.base && e.data === amount
+        : e.data.to_muxed_id === BigInt(d.mux) && e.data.amount === amount),
   );
   if (!mint || !transfer) throw Error("Insufficient on-chain evidence");
 }

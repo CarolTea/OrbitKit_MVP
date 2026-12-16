@@ -9,24 +9,25 @@
 OrbitKit lets apps accept USDC from three networks and match each deposit to the right customer on Stellar Testnet. Circle CCTP V2 moves the USDC. Your app chooses how to receive it.
 
 - **Standard** uses a shared Stellar account with a distinct muxed ID for each customer.
+- **[Direct](#direct)** sends USDC to the customer’s own Stellar wallet. No shared treasury or second payout.
 - **[Smart Treasury](#smart-treasury) · Experimental** gives each customer a distinct deposit address on one shared Soroban vault. João deposited from all three networks using ID 102. Maria used ID 103 in the same vault. [Verify the four deposits](#smart-treasury).
 
-| Source | Standard | Smart Treasury | Wallet and network costs |
-|---|---|---|---|
-| Arc Testnet | 2 verified deposits | [2 verified deposits](#smart-treasury) | EVM wallet, USDC |
-| Ethereum Sepolia | 1 verified deposit | [1 verified deposit](#smart-treasury) | EVM wallet, Sepolia ETH |
-| Solana Devnet | 1 verified deposit | [1 verified deposit](#smart-treasury) | Phantom-compatible wallet, Devnet SOL for gas and rent |
+| Source | Direct | Standard | Smart Treasury | Wallet and network costs |
+|---|---|---|---|---|
+| Arc Testnet | [1 verified deposit](#direct) | 2 verified deposits | [2 verified deposits](#smart-treasury) | EVM wallet, USDC |
+| Ethereum Sepolia | [1 verified deposit](#direct) | 1 verified deposit | [1 verified deposit](#smart-treasury) | EVM wallet, Sepolia ETH |
+| Solana Devnet | [1 verified deposit](#direct) | 1 verified deposit | [1 verified deposit](#smart-treasury) | Phantom-compatible wallet, Devnet SOL for gas and rent |
 
 [Standard receipts](evidence/deposits.json) and [Smart Treasury receipts](evidence/smart) document testnet transactions. [Sandbox simulations](tests/simulated-burns.json) require no wallet. Fiat purchases and payouts are outside this prototype.
 
 ## Quick start
 
-Choose the [console](https://www.npmjs.com/package/@orbitkitweb3/console/v/0.5.0) to try the checkout or the [SDK](https://github.com/CarolTea/OrbitKit_MVP/tree/v0.6.0/sdk) to integrate hosted webhooks into your app.
+Choose the [console](https://github.com/CarolTea/OrbitKit_MVP/tree/v0.7.0/packages) to try the checkout or the [SDK](https://github.com/CarolTea/OrbitKit_MVP/tree/v0.7.0/sdk) to integrate hosted webhooks into your app.
 
 With Node.js 24.5+ and npm, run the local console in a trusted folder.
 
 ```sh
-npx --yes @orbitkitweb3/console@0.5.0
+npx --yes https://raw.githubusercontent.com/CarolTea/OrbitKit_MVP/v0.7.0/packages/console.tgz
 ```
 
 Open http://127.0.0.1:4173 and choose **Sandbox**. [Run the walkthrough](#start-without-cloning), [integrate the SDK](#integrate) or [build from source](#run-from-source).
@@ -39,7 +40,7 @@ Wallet and remittance teams building on Stellar can let customers make a first d
 
 1. The backend creates a deposit with an internal customer reference and amount. OrbitKit returns a checkout link.
 2. The customer selects a source network and approves the transfer in their wallet. Circle CCTP moves native USDC to Stellar on the test networks.
-3. The backend checks settlement before crediting the customer once. A Stellar muxed ID identifies the account to credit within the shared treasury. It does not prove the payer’s identity.
+3. With Direct, record the receipt and refresh the wallet balance. With a shared treasury, check settlement before crediting the customer once. A Stellar muxed ID identifies the account to credit within the shared treasury. It does not prove the payer’s identity.
 
 In the [recorded run](#verify-the-on-chain-run), João kept ID 102 on Arc and Ethereum. Maria used ID 103 on Solana. All four deposits reached the same Stellar account. The hosted Arc receipt below belongs to a separate test treasury.
 
@@ -49,19 +50,19 @@ Imagine Maria buys USDC with Brazilian reais through a provider that only delive
 
 ### Hosted service and pricing
 
-**Both models are free to try on testnet.** The prices below are proposals for a future hosted service. Neither plan is for sale yet.
+**All three models are free to try on testnet.** The prices below are proposals for a future hosted service. No plan is for sale yet.
 
-Customers use the same checkout on Arc, Ethereum and Solana. In both models, your app matches deposits to customer IDs and tracks individual balances. The choice is where the USDC settles on Stellar.
+Customers use the same checkout on Arc, Ethereum and Solana. All three models match deposits to customer IDs. With Direct, the wallet already holds the funds. The choice is where the USDC settles on Stellar.
 
-| | Standard | Smart Treasury (experimental) |
-|---|---|---|
-| Choose this when | Your team already manages funds in a Stellar account. | Your protocol needs funds to arrive in a smart contract. |
-| Where USDC lands | One shared Stellar account | One shared Soroban vault |
-| How the app identifies each customer | A muxed account address (`M…`) | A muxed contract address (`W…`) |
-| Proposed monthly fee | **$20 + 0.1% of settled volume** | **$99 + 0.1% of settled volume** |
-| Example at $100,000 settled per month | $20 + $100 = **$120** | $99 + $100 = **$199** |
+| | Direct | Standard | Smart Treasury (experimental) |
+|---|---|---|---|
+| Choose this when | Your users hold their own funds. | Your team already manages funds in a Stellar account. | Your protocol needs funds to arrive in a smart contract. |
+| Where USDC lands | The customer’s Stellar wallet | One shared Stellar account | One shared Soroban vault |
+| How the app identifies each customer | Verified wallet (`G…`) and deposit ID | A muxed account address (`M…`) | A muxed contract address (`W…`) |
+| Proposed monthly fee | To be determined | **$20 + 0.1% of settled volume** | **$99 + 0.1% of settled volume** |
+| Example at $100,000 settled per month | — | $20 + $100 = **$120** | $99 + $100 = **$199** |
 
-Both proposed plans include hosted checkout, settlement tracking and signed webhooks with no setup fee. Network fees are separate. The [Smart Treasury demo](#smart-treasury) uses a shared vault controlled by the test operator. Customers cannot withdraw funds or set individual spending rules.
+All three models include hosted checkout, settlement tracking and signed webhooks with no setup fee. Network fees are separate. The [Smart Treasury demo](#smart-treasury) uses a shared vault controlled by the test operator. Customers cannot withdraw funds or set individual spending rules.
 
 ### Team
 
@@ -69,9 +70,51 @@ We encountered the funding problem while building PigFi on Stellar. **Carol Tava
 
 ![OrbitKit showing two deposits of one USDC](evidence/console.png)
 
+## Direct
+
+A customer with USDC on Solana can fund their own Stellar wallet. The app creates a checkout and the customer signs on the source network. Circle’s Stellar forwarder delivers USDC to the specified account. OrbitKit needs no private key for that wallet.
+
+**Try it without a wallet** in the [console](https://orbitkitweb3.vercel.app/). Choose Sandbox → New deposit → Direct → Use sample wallet. A simulation does not move USDC.
+
+Install the [SDK](#integrate) on your backend. Use the address verified for the signed-in customer. Never let a checkout visitor choose or replace the destination.
+
+```js
+import { OrbitKit } from "@orbitkitweb3/sdk";
+
+const kit = new OrbitKit({
+  baseUrl: "https://orbitkitweb3.vercel.app",
+  apiKey: process.env.ORBIT_API_KEY
+});
+
+const deposit = await kit.createDeposit({
+  customerId: "customer-42",
+  amount: "0.10",
+  mode: "Testnet",
+  treasury: "direct",
+  destinationAddress: process.env.VERIFIED_STELLAR_ADDRESS
+});
+console.log(deposit.checkoutUrl);
+```
+
+Use an active Stellar Testnet G account with an authorized USDC trustline and sufficient capacity. OrbitKit checks these conditions on creation and before payment. Keep the trustline open until settlement. These checks cannot establish ownership or guarantee the account will still accept funds after the burn. If settlement stalls, keep the source hash and investigate before trying another transfer.
+
+The CCTP hook binds the recipient and a unique deposit ID to the message. Two equal payments to one wallet can be distinguished even on the same network. The `mux` field here is a workspace reference only. The wallet receives a transfer from the Stellar USDC asset contract during `invoke_host_function`. A history feed filtered to classic `payment` operations can miss it.
+
+Verify the [signed webhook](#hosted-webhooks), match the saved deposit ID, mode, amount, source and `destinationAddress`, then record the receipt once. Refresh the on-chain balance. Adding a second internal credit would count the funds twice.
+
+### Direct testnet receipts
+
+Three independent deposits of 0.10 test USDC to [one test wallet](https://stellar.expert/explorer/testnet/account/GCR62IQJN2GGCTIBYGDLWDU2KLH6N2JOOBCX6XDAH42L7D3QH5QWYC3I). [Inspect the messages and events](evidence/direct).
+
+| Source transaction | Stellar settlement | Ledger |
+|---|---|---|
+| [Arc Testnet](https://explorer.testnet.arc.io/tx/0xb2d66eaa6a9e555a6714b0958f143c0786f44bea6eaee8f90756e4fdfde8f135) | [5e1b0085…8546a907](https://stellar.expert/explorer/testnet/tx/5e1b008594608d4bbf570e5535d256ecf8e015508938a8cbd2d3ee838546a907) | 6281631 |
+| [Ethereum Sepolia](https://sepolia.etherscan.io/tx/0x66e0c7ddec2eac10e38ccbc9a76ae4646963376c41ed3d4904805c295921af5f) | [1e6e8527…6c441163](https://stellar.expert/explorer/testnet/tx/1e6e8527f6eb70fb2c596ca84f051961609243db5a662e801c567ed86c441163) | 6281809 |
+| [Solana Devnet](https://explorer.solana.com/tx/TYVFVfWSrkq5dZmbysXmosXj83DwFCyTkYeNjJAQMAD5V8t6GhaNw1kL9fmzC6bPVv41jJBw1k8apRAnu7miA6s?cluster=devnet) | [b41d1e65…4d62a1f9](https://stellar.expert/explorer/testnet/tx/b41d1e65cc9ff5031f0a492858b7c51e93e4a918ff6e9f892655c3f94d62a1f9) | 6281633 |
+
 ## Smart Treasury
 
-**Experimental · Test networks only.** In version 0.5.0, choose **New deposit → Destination → Smart Treasury**. The default remains a Stellar account. Both modes are free to try. Sandbox simulates the checkout. For an actual test transfer choose Testnet and use only faucet USDC. The vault is shared and controlled by the test operator.
+**Experimental · Test networks only.** Choose **New deposit → Destination → Smart Treasury**. The default remains a Stellar account. Both modes are free to try. Sandbox simulates the checkout. For an actual test transfer choose Testnet and use only faucet USDC. The vault is shared and controlled by the test operator.
 
 After initializing the backend SDK as described [below](#use-the-hosted-api), request a smart deposit with
 
@@ -100,7 +143,7 @@ The mint and final transfer are atomic inside the Stellar router call. The burn 
 
 Open [OrbitKit Cloud](https://orbitkitweb3.vercel.app/) and select **Create free workspace**. Save the key when it appears. Anyone holding it can access that workspace. The dashboard keeps it in session storage until sign-out or tab closure. Store it in your backend secret manager as `ORBIT_API_KEY`. Use **Developers → Revoke workspace key** to invalidate access permanently.
 
-Install `npm install https://raw.githubusercontent.com/CarolTea/OrbitKit_MVP/v0.6.0/packages/sdk.tgz` and run this in your backend.
+Install `npm install https://raw.githubusercontent.com/CarolTea/OrbitKit_MVP/v0.7.0/packages/sdk.tgz` and run this in your backend.
 
 ```js
 import { OrbitKit } from '@orbitkitweb3/sdk'
@@ -112,7 +155,7 @@ const deposit = await kit.createDeposit({ customerId: 'user-42', amount: '1.25' 
 console.log(deposit.checkoutUrl)
 ```
 
-Use `origin="https://orbitkitweb3.vercel.app"` on the React component. Pass only the session ID to the browser. The default mode is Sandbox. Set `mode: 'Testnet'` for test assets. The hosted operator manages one shared Stellar Testnet treasury. There are no withdrawals. Use opaque references and never submit personal data. Session links provide bearer access to that checkout. Enable [signed settlement webhooks](#hosted-webhooks) or check `kit.getDeposit(deposit.id)` on the backend. The public demo limits writes to 30 per minute and 300 per day per workspace. Free hosting can pause after inactivity.
+Use `origin="https://orbitkitweb3.vercel.app"` on the React component. Pass only the session ID to the browser. The default mode is Sandbox. Set `mode: 'Testnet'` for test assets. Standard and Smart Treasury use shared destinations without withdrawals in the demo. Direct settles in the specified Stellar Testnet wallet. Use opaque references and never submit personal data. Session links provide bearer access to that checkout. Enable [signed settlement webhooks](#hosted-webhooks) or check `kit.getDeposit(deposit.id)` on the backend. The public demo limits writes to 30 per minute and 300 per day per workspace. Free hosting can pause after inactivity.
 
 [API status](https://orbitkitweb3.vercel.app/v1/health) · [Hosted Arc burn](https://explorer.testnet.arc.io/tx/0xc063c90fae7052d8c86e6fcde868aec9ae4b23178846be840ea273f1dc264260) · [Stellar settlement](https://stellar.expert/explorer/testnet/tx/483961c9f716089ee3c0a110329d47686e021149ea7284d3a634436f20d4159b) · [Hosted receipt](evidence/hosted-arc.json) · [Operations](hosted/README.md)
 
@@ -124,14 +167,14 @@ Use `origin="https://orbitkitweb3.vercel.app"` on the React component. Pass only
 2. Simulate a deposit in Sandbox. A new `deposit.settled` entry appears. Replaying the checkout must not create another credit.
 3. To receive events yourself, enter a public HTTPS path on a project you control under `*.vercel.app`, `*.netlify.app` or `*.supabase.co` (one subdomain, default port, no query string or redirects). Store the one-time signing secret on your server as `ORBIT_WEBHOOK_SECRET`. It is different from your workspace key.
 
-The hosted API accepts authenticated `GET /v1/webhook` for status and the latest 20 deliveries, and `POST /v1/webhook` with actions `configure` (include `url`), `test` and `disable`. SDK 0.6.0 exposes `kit.configureWebhook(url)`, `kit.testWebhook()`, `kit.getWebhook()` and `kit.disableWebhook()`. Configuring again rotates the secret. Replacement, disabling or revoking access cancels pending deliveries. A request already in flight may still arrive.
+The hosted API accepts authenticated `GET /v1/webhook` for status and the latest 20 deliveries, and `POST /v1/webhook` with actions `configure` (include `url`), `test` and `disable`. The SDK exposes `kit.configureWebhook(url)`, `kit.testWebhook()`, `kit.getWebhook()` and `kit.disableWebhook()`. Configuring again rotates the secret. Replacement, disabling or revoking access cancels pending deliveries. A request already in flight may still arrive.
 
 ### Verify the request on your server
 
 This example uses a Fetch API request handler. Supply your own database function for `recordOnce`. Return success only after committing the event. Keep the original request body intact until verification.
 
 ```js
-import { verifyWebhook } from '@orbitkitweb3/sdk'
+import { verifyWebhook, matchesDirectSettlement } from '@orbitkitweb3/sdk'
 
 export async function POST(request) {
   const raw = await request.text()
@@ -139,17 +182,24 @@ export async function POST(request) {
   if (!valid) return new Response(null, { status: 401 })
   const event = JSON.parse(raw)
   if (event.type === 'deposit.settled' && event.mode === 'Testnet') {
-    // Match the expected deposit, customer, asset and units. Use a unique ID
-    // and commit the event and balance update in one database transaction.
+    // Direct-only receiver. These two functions belong to your application.
+    // Load the original SDK response from your own database.
+    const expected = await loadSavedDeposit(event.id)
+    if (!expected || !matchesDirectSettlement(event, expected)) {
+      return new Response(null, { status: 400 })
+    }
+    // Store once by unique deposit ID. The wallet already received the funds.
     await recordOnce(event.id, event)
   }
   return new Response(null, { status: 204 })
 }
 ```
 
+For Standard and Smart Treasury, use your own checks for the expected model, customer, amount, asset and deposit ID. The Direct helper checks the event against a saved Testnet session after signature verification.
+
 The hosted signature is a hex HMAC-SHA256 over `X-Orbit-Timestamp` (Unix seconds), a dot and the raw UTF-8 JSON, using the secret as text. The SDK checks `X-Orbit-Signature` and a five-minute timestamp window. Deduplicate by `id` even after verification. Test events and Sandbox settlements must never fund a real balance.
 
-Settlement events include the deposit `id`, `customer`, `mux`, `source`, `destination`, `treasury` (`classic` or `smart`), `asset`, decimal `amount`, integer `units` (1 USDC = 1,000,000), and `mode`. Testnet includes `sourceTx` and `stellar`. A notification confirms the app's settlement record, not who controls the paying wallet.
+Settlement events include the deposit `id`, `customer`, `mux`, `source`, `destination`, `treasury` (`classic`, `direct` or `smart`), `asset`, decimal `amount`, integer `units` (1 USDC = 1,000,000), and `mode`. Direct includes `destinationAddress`. Testnet includes `sourceTx` and `stellar`. A notification confirms the app's settlement record, not who controls the paying wallet.
 
 The worker checks for queued events about every 20 seconds. Non-2xx responses and timeouts retry after at least 30 seconds, 2 minutes and 10 minutes. After four unsuccessful attempts, check `kit.getDeposit(id)` for reconciliation. Do not repeat the transfer. The demo can pause during inactivity.
 
@@ -158,12 +208,12 @@ The worker checks for queued events about every 20 seconds. Non-2xx responses an
 Run this command from a trusted project folder with Node.js 24.5+ and npm.
 
 ```sh
-npx --yes @orbitkitweb3/console@0.5.0
+npx --yes https://raw.githubusercontent.com/CarolTea/OrbitKit_MVP/v0.7.0/packages/console.tgz
 ```
 
 Open http://127.0.0.1:4173 and select **Customers → Add customer**. Use an opaque customer reference. In **Sandbox**, click the customer to create a payment link. No wallet or account is required. Links on 127.0.0.1 work on this device only. The console stores its database and optional Testnet key under `.orbitkit/.private` in the current directory. Keep that directory private. Restart from the same directory to reuse it.
 
-For Testnet stop the console, run the same npx command with ` setup` appended, then restart it. See the funding notes below. The local console uses an independent ledger. [Versioned GitHub archives](https://github.com/CarolTea/OrbitKit_MVP/tree/v0.5.0/packages) are also available.
+For Testnet stop the console, run the same npx command with ` setup` appended, then restart it. See the funding notes below. The local console uses an independent ledger. [Versioned GitHub archives](https://github.com/CarolTea/OrbitKit_MVP/tree/v0.7.0/packages) are also available.
 
 ## Run from source
 
@@ -210,7 +260,7 @@ The checkout checks that Circle offers a zero-fee Standard burn for the chosen r
 For local development keep the console running. For hosted use follow [the hosted guide](#use-the-hosted-api). In another terminal inside your app install the SDK. The second package is optional for apps using React 18+.
 
 ```sh
-npm install https://raw.githubusercontent.com/CarolTea/OrbitKit_MVP/v0.6.0/packages/sdk.tgz
+npm install https://raw.githubusercontent.com/CarolTea/OrbitKit_MVP/v0.7.0/packages/sdk.tgz
 npm install @orbitkitweb3/react@0.5.0
 ```
 
@@ -223,7 +273,7 @@ const deposit = await kit.createDeposit({ customerId: 'user-42', amount: '1.25' 
 console.log(deposit.checkoutUrl)
 ```
 
-The default mode is Sandbox. Use `mode: 'Testnet'` after setup. Use a decimal string between 0.001 and 100 USDC with up to six decimal places. The first deposit registers the customer automatically. Subsequent deposits reuse the same muxed ID within that workspace. Use `kit.getDeposit(deposit.id)` to check status. Pass only the session ID to your React app.
+The default mode is Sandbox. Use `mode: 'Testnet'` after setup. Use a decimal string between 0.001 and 100 USDC with up to six decimal places. The first deposit registers the customer automatically. Subsequent deposits reuse that customer reference within the workspace. Direct still requires the verified G address on each request. Use `kit.getDeposit(deposit.id)` to check status. Pass only the session ID to your React app.
 
 ```jsx
 import { OrbitDeposit } from '@orbitkitweb3/react'
@@ -240,7 +290,7 @@ Use **Developers → Create workspace key** as operator. Save the key on your ba
 |---|---|---|
 | POST | /v1/workspaces | Operator creates a workspace with an empty JSON object and gets its key once |
 | POST | /v1/customers | Register or look up a customer using JSON with a customer field |
-| POST | /v1/deposits | JSON containing customer, units, mode and optional treasury (classic or smart) |
+| POST | /v1/deposits | JSON containing customer, units, mode and optional treasury (classic, direct or smart, with destinationAddress required for direct) |
 | GET | /v1/deposits | List workspace sessions |
 | GET | /v1/deposits/:id | Read checkout state |
 | POST | /v1/deposits/:id/preflight | Check account trustline or pinned vault and router, plus Standard fees |
@@ -249,16 +299,16 @@ Use **Developers → Create workspace key** as operator. Save the key on your ba
 | GET | /v1/chains | Testnet configuration |
 | GET | /v1/proof | Verify stored examples in isolation |
 
-For both treasury models use `arc`, `ethereum` or `solana` as the source for simulation, preflight and tracking. Legacy requests default to Arc. A settled webhook includes `source`, `destination` and, on Testnet, `sourceTx` and `stellar`.
+For all three models use `arc`, `ethereum` or `solana` as the source for simulation, preflight and tracking. Legacy requests default to Arc. A settled webhook includes `source`, `destination` and, on Testnet, `sourceTx` and `stellar`.
 
 **Local console only.** The local signature format differs from hosted webhooks. Set WEBHOOK_URL and WEBHOOK_SECRET together for an optional, trusted endpoint. Verify X-Orbit-Signature as the hex HMAC-SHA256 of the raw JSON body. Deduplicate by event id, check mode and ignore Sandbox events in any live integration. The SQLite outbox retries until a 2xx response. Delivery is at least once.
 
 ## Settlement and scope
 
-The same Stellar forwarder is used for mintRecipient and destinationCaller. The standard hook contains the full M address. Smart Treasury uses a router C address with a W suffix. The worker checks the Circle message against the session and verifies both mint_and_forward and the USDC SAC transfer event, including to_muxed_id and the 6 to 7 decimal conversion. A unique nonce and session ID prevent replayed credits. Session and outbox updates commit together.
+The same Stellar forwarder is used for mintRecipient and destinationCaller. The standard hook contains the full M address. Direct encodes the G address and deposit UUID. Smart Treasury uses a router C address with a W suffix. The worker checks the Circle message against the session and verifies both mint_and_forward and the USDC SAC transfer event, including to_muxed_id for shared destinations and the 6 to 7 decimal conversion. A unique nonce and session ID prevent replayed credits. Session and outbox updates commit together.
 
 This MVP assumes a trusted single operator, one worker and shared treasury infrastructure. The local console uses one operator webhook. Hosted webhook settings are isolated by workspace. Workspace keys separate customer lists and deposit history. It lacks production tenant isolation, production key management, full handling of wrong hashes or externally completed mints, independent verification of source order ownership and automatic remediation of failed submissions. If a transfer stalls, inspect the recorded hashes and Circle status before taking action. Never reburn to recover a pending transfer. Muxed IDs are public and share one balance. They do not create separate wallets. No mainnet, fiat PIX or exchange services are included.
 
-Optional browser test after starting the server: `npx playwright install chromium` then `node tests/browser.mjs`. It adds three Sandbox sessions. Run `node tests/wallet.mjs` to check mocked wallet rejection on mobile without broadcasting. Set CHROMIUM to use a system executable. The independent `npm run proof` exercise uses Friendbot XLM and requires setup. It does not perform a CCTP transfer.
+Optional browser test after starting the server: `npx playwright install chromium` then `node tests/browser.mjs`. It adds Sandbox sessions across all three models. Run `node tests/wallet.mjs` to check mocked wallet rejection on mobile without broadcasting. Set CHROMIUM to use a system executable. The independent `npm run proof` exercise uses Friendbot XLM and requires setup. It does not perform a CCTP transfer.
 
 [Circle Stellar integration](https://developers.circle.com/cctp/references/stellar) · [Circle quickstart](https://developers.circle.com/cctp/quickstarts/transfer-usdc-stellar-arc) · [Stellar muxed accounts](https://developers.stellar.org/docs/build/guides/transactions/pooled-accounts-muxed-accounts-memos)

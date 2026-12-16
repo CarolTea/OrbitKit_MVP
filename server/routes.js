@@ -29,7 +29,11 @@ export function receiptName(d) {
   route(source);
   if (!Number.isSafeInteger(d.mux)) throw Error("Invalid mux");
   return (
-    (d.treasury === "smart" ? "smart/" : "") +
+    (d.treasury === "direct"
+      ? "direct/"
+      : d.treasury === "smart"
+        ? "smart/"
+        : "") +
     (source === "arc" ? "" : source + "-") +
     d.mux +
     ".json"

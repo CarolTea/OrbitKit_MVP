@@ -13,6 +13,7 @@ import * as S from "@stellar/stellar-sdk";
 import {
   destination,
   checkSmart,
+  checkDirect,
   target,
   request,
   issuer,
@@ -235,9 +236,13 @@ async function handle(req) {
       await limit("pre:" + id, 6);
       await Promise.all([
         checkFee(source),
-        d.treasury === "smart"
-          ? checkSmart()
-          : check(S.Keypair.fromPublicKey(d.base)),
+        d.treasury === "direct"
+          ? checkDirect(d.address, d.units).catch(() =>
+              fail(400, "Check the receiving wallet and USDC trustline"),
+            )
+          : d.treasury === "smart"
+            ? checkSmart()
+            : check(S.Keypair.fromPublicKey(d.base)),
       ]);
       return json({ source, bridgeFee: 0 });
     }
@@ -320,7 +325,7 @@ async function handle(req) {
   const { customer, units, mode } = body;
   if (
     body.treasury !== undefined &&
-    !["classic", "smart"].includes(body.treasury)
+    !["classic", "smart", "direct"].includes(body.treasury)
   )
     fail(400, "Invalid treasury");
   if (
@@ -349,12 +354,30 @@ async function handle(req) {
       ? base
       : S.Keypair.fromRawEd25519Seed(Buffer.alloc(32, 8)).publicKey();
 
+  const sessionId = randomUUID();
+  let dest;
+  try {
+    dest = destination(
+      treasury,
+      c.mux,
+      body.treasury,
+      body.destinationAddress,
+      sessionId,
+    );
+    if (mode === "Testnet" && body.treasury === "direct")
+      await checkDirect(dest.address, units);
+  } catch {
+    fail(
+      400,
+      "Check the treasury model, Stellar G address and Testnet USDC trustline",
+    );
+  }
   const d = {
-    id: randomUUID(),
+    id: sessionId,
     customer,
     units,
     mode,
-    ...destination(treasury, c.mux, body.treasury),
+    ...dest,
     mux: c.mux,
 
     target: "0x" + target,
