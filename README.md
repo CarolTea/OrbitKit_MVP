@@ -2,7 +2,9 @@
 
 **Your app runs on Stellar. Your customers don’t have to.**
 
-One TypeScript SDK lets customers pay with USDC from **Arc, Ethereum or Solana**. The app chooses where funds land on **Stellar** — the customer’s own wallet, a shared account or a Soroban vault. The customer sees the same checkout in all three cases.
+One TypeScript SDK lets Stellar apps accept USDC deposits from **Arc, Ethereum and Solana** through a single checkout. Customers choose the source network. Developers choose where the funds land.
+
+Circle CCTP V2 moves the USDC. OrbitKit routes each deposit to a customer’s own wallet, a shared Stellar account using **muxed accounts**, or a Soroban vault using **muxed contract addresses**. A signed webhook tells the app which deposit settled.
 
 **Stellar Hacks · Full Orbit · Testnet MVP**
 
@@ -180,7 +182,7 @@ João sent 1 test USDC from Arc and 0.10 each from Ethereum and Solana. All thre
 
 [Contract source, build instructions and security limits](contracts/README.md) · [Demo video](evidence/OrbitKit-demo.mp4)
 
-The mint and final transfer are atomic inside the Stellar router call. The burn on the source network is separate. Direct W forwarding failed in an earlier test. Do not bypass the router or repeat a burn to recover a delay.
+The mint and final transfer are atomic inside the Stellar router call. The burn on the source network is separate. Sending a muxed contract address directly to the Circle forwarder failed in an earlier test. Do not bypass the router or repeat a burn to recover a delay.
 
 ## Use the hosted API
 
