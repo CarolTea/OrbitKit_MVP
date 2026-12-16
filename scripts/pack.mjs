@@ -30,7 +30,7 @@ const descriptions = {
     "Local OrbitKit dashboard, API and CCTP worker for Sandbox and Stellar Testnet.",
 };
 const repository = "https://github.com/CarolTea/OrbitKit_MVP";
-const version = "0.7.0";
+const version = "0.7.1";
 for (const [name, entry] of [
   ["sdk", "index"],
   ["react", "OrbitDeposit"],
@@ -65,8 +65,8 @@ for (const [name, entry] of [
     fs.cpSync(from, dir + "/" + to, { recursive: true });
   const command =
     name === "console"
-      ? "npx --yes https://raw.githubusercontent.com/CarolTea/OrbitKit_MVP/v0.7.0/packages/console.tgz"
-      : "npm install https://raw.githubusercontent.com/CarolTea/OrbitKit_MVP/v0.7.0/packages/" +
+      ? "npx --yes https://raw.githubusercontent.com/CarolTea/OrbitKit_MVP/v0.7.1/packages/console.tgz"
+      : "npm install https://raw.githubusercontent.com/CarolTea/OrbitKit_MVP/v0.7.1/packages/" +
         name +
         ".tgz";
   const docs = fs
@@ -90,9 +90,10 @@ for (const [name, entry] of [
     [
       "# " + manifest.name,
       manifest.description,
+      "Testnet MVP · Standard, Direct and Smart Treasury",
       "```sh\n" + command + "\n```",
       "Direct sends test USDC to an individual Stellar wallet. Pass treasury: 'direct' and destinationAddress to createDeposit. Requires server 0.7.0. [Guide](https://github.com/CarolTea/OrbitKit_MVP#direct).",
-      "Experimental Smart Treasury supports Arc Testnet, Ethereum Sepolia and Solana Devnet. In the SDK pass treasury: \x27smart\x27 to createDeposit. In the console choose Smart Treasury under Destination. Requires server 0.5.0. [Guide](https://github.com/CarolTea/OrbitKit_MVP#smart-treasury).",
+      "Smart Treasury supports Arc Testnet, Ethereum Sepolia and Solana Devnet. In the SDK pass treasury: \x27smart\x27 to createDeposit. In the console choose Smart Treasury under Destination. Requires server 0.5.0. [Guide](https://github.com/CarolTea/OrbitKit_MVP#smart-treasury).",
       "Use Node.js 24.5+ and ESM. The SDK and React checkout require a running OrbitKit server. The local console defaults to Sandbox. Use test assets only.",
       "Hosted API: [Configure and verify signed webhooks](https://github.com/CarolTea/OrbitKit_MVP#hosted-webhooks).",
       docs

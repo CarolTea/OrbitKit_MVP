@@ -190,9 +190,10 @@ function Checkout({
       </small>
       {row.treasury === "smart" && (
         <p>
-          Smart Treasury · Experimental
+          Smart Treasury
           <br />
-          Shared test vault · No withdrawals in this demo
+          Shared Soroban vault
+          {!demo && !done && " · Deposits only, no withdrawals"}
         </p>
       )}
       <h2>{done ? "Deposit settled" : "Deposit for " + row.customer}</h2>
@@ -343,7 +344,7 @@ function Welcome() {
     <div className="gate">
       <Mark />
       <section>
-        <small>DEVELOPER CONSOLE · TEST NETWORKS</small>
+        <small>DEVELOPER CONSOLE · TESTNET MVP</small>
         <h2>{fresh ? "Save your workspace key" : "Receive USDC on Stellar"}</h2>
         {fresh ? (
           <>
@@ -599,7 +600,6 @@ function App() {
   const [model, setModel] =
       useState<NonNullable<Session["treasury"]>>("classic"),
     [recipient, setRecipient] = useState("");
-  const smart = model === "smart";
   const [mode, M] = useState<Session["mode"]>("Sandbox"),
     [rows, R] = useState<Session[]>([]),
     [page, P] = useState(0),
@@ -745,7 +745,7 @@ function App() {
           </button>
         ))}
         <div className="foot">
-          <Radio /> Test networks only
+          <Radio /> Testnet MVP
         </div>
       </aside>
       <main>
@@ -755,7 +755,7 @@ function App() {
           {title[page]}
           <a
             className="download"
-            href="https://github.com/CarolTea/OrbitKit_MVP/archive/refs/tags/v0.7.0.zip"
+            href="https://github.com/CarolTea/OrbitKit_MVP/archive/refs/tags/v0.7.1.zip"
           >
             Download source ↓
           </a>
@@ -863,9 +863,7 @@ function App() {
                 <code>destinationAddress</code>. For Smart Treasury, add{" "}
                 <code>treasury: &quot;smart&quot;</code> to createDeposit.
               </p>
-              <pre>
-                npm install @orbitkitweb3/sdk@0.7.0
-              </pre>
+              <pre>npm install @orbitkitweb3/sdk</pre>
               <pre>{`import { OrbitKit } from '@orbitkitweb3/sdk'
 const kit = new OrbitKit({ baseUrl: '${location.origin}', apiKey: process.env.ORBIT_API_KEY })
 const deposit = await kit.createDeposit({ customerId: 'order-42', amount: '1.00', mode: '${mode}' })
@@ -895,7 +893,7 @@ console.log(deposit.checkoutUrl)`}</pre>
                 </>
               )}
               <p>
-                <a href="https://github.com/CarolTea/OrbitKit_MVP/archive/refs/tags/v0.7.0.zip">
+                <a href="https://github.com/CarolTea/OrbitKit_MVP/archive/refs/tags/v0.7.1.zip">
                   Download SDK, source and evidence ↓
                 </a>
               </p>
@@ -1109,7 +1107,7 @@ console.log(deposit.checkoutUrl)`}</pre>
                   >
                     <option value="classic">Stellar account</option>
                     <option value="direct">Direct · Individual wallet</option>
-                    <option value="smart">Smart Treasury (experimental)</option>
+                    <option value="smart">Smart Treasury</option>
                   </select>
                 </label>
                 {model === "direct" && (
@@ -1141,7 +1139,7 @@ console.log(deposit.checkoutUrl)`}</pre>
                     </p>
                   </>
                 )}
-                {smart && <p>Shared test vault · No withdrawals</p>}
+
                 <label>
                   Amount in USDC
                   <input

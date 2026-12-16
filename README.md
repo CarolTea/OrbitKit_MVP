@@ -6,13 +6,13 @@
 
 **Stellar Hacks · Full Orbit · Testnet MVP**
 
-[Install the SDK from npm](https://www.npmjs.com/package/@orbitkitweb3/sdk/v/0.7.0) · [Direct wallet deposits](#direct)
+[Install the SDK from npm](https://www.npmjs.com/package/@orbitkitweb3/sdk) · [Direct wallet deposits](#direct)
 
 OrbitKit lets apps accept USDC from three networks and match each deposit to the right customer on Stellar Testnet. Circle CCTP V2 moves the USDC. Your app chooses how to receive it.
 
 - **Standard** uses a shared Stellar account with a distinct muxed ID for each customer.
 - **[Direct](#direct)** sends USDC to the customer’s own Stellar wallet. No shared treasury or second payout.
-- **[Smart Treasury](#smart-treasury) · Experimental** gives each customer a distinct deposit address on one shared Soroban vault. João deposited from all three networks using ID 102. Maria used ID 103 in the same vault. [Verify the four deposits](#smart-treasury).
+- **[Smart Treasury](#smart-treasury)** gives each customer a distinct deposit address on one shared Soroban vault. João deposited from all three networks using ID 102. Maria used ID 103 in the same vault. [Verify the four deposits](#smart-treasury).
 
 | Source | Direct | Standard | Smart Treasury | Wallet and network costs |
 |---|---|---|---|---|
@@ -24,12 +24,12 @@ OrbitKit lets apps accept USDC from three networks and match each deposit to the
 
 ## Quick start
 
-Choose the [console](https://github.com/CarolTea/OrbitKit_MVP/tree/v0.7.0/packages) to try the checkout or the [SDK](https://github.com/CarolTea/OrbitKit_MVP/tree/v0.7.0/sdk) to integrate hosted webhooks into your app.
+Choose the [console](https://github.com/CarolTea/OrbitKit_MVP/tree/v0.7.1/packages) to try the checkout or the [SDK](https://github.com/CarolTea/OrbitKit_MVP/tree/v0.7.1/sdk) to integrate hosted webhooks into your app.
 
 With Node.js 24.5+ and npm, run the local console in a trusted folder.
 
 ```sh
-npx --yes https://raw.githubusercontent.com/CarolTea/OrbitKit_MVP/v0.7.0/packages/console.tgz
+npx --yes https://raw.githubusercontent.com/CarolTea/OrbitKit_MVP/v0.7.1/packages/console.tgz
 ```
 
 Open http://127.0.0.1:4173 and choose **Sandbox**. [Run the walkthrough](#start-without-cloning), [integrate the SDK](#integrate) or [build from source](#run-from-source).
@@ -56,7 +56,7 @@ Imagine Maria buys USDC with Brazilian reais through a provider that only delive
 
 Customers use the same checkout on Arc, Ethereum and Solana. All three models match deposits to customer IDs. With Direct, the wallet already holds the funds. The choice is where the USDC settles on Stellar.
 
-| | Standard | Direct | Smart Treasury (experimental) |
+| | Standard | Direct | Smart Treasury |
 |---|---|---|---|
 | Choose this when | Your team already manages funds in a Stellar account. | Your users hold their own funds. | Your protocol needs funds to arrive in a smart contract. |
 | Where USDC lands | One shared Stellar account | The customer’s Stellar wallet | One shared Soroban vault |
@@ -116,7 +116,7 @@ Three independent deposits of 0.10 test USDC to [one test wallet](https://stella
 
 ## Smart Treasury
 
-**Experimental · Test networks only.** Choose **New deposit → Destination → Smart Treasury**. The default remains a Stellar account. Both modes are free to try. Sandbox simulates the checkout. For an actual test transfer choose Testnet and use only faucet USDC. The vault is shared and controlled by the test operator.
+Choose **New deposit → Destination → Smart Treasury**. The default remains a Stellar account. Sandbox simulates the checkout. For an actual test transfer choose Testnet and use only faucet USDC. The vault is shared and controlled by the test operator.
 
 After initializing the backend SDK as described [below](#use-the-hosted-api), request a smart deposit with
 
@@ -145,7 +145,7 @@ The mint and final transfer are atomic inside the Stellar router call. The burn 
 
 Open [OrbitKit Cloud](https://orbitkitweb3.vercel.app/) and select **Create free workspace**. Save the key when it appears. Anyone holding it can access that workspace. The dashboard keeps it in session storage until sign-out or tab closure. Store it in your backend secret manager as `ORBIT_API_KEY`. Use **Developers → Revoke workspace key** to invalidate access permanently.
 
-Install `npm install @orbitkitweb3/sdk@0.7.0` and run this in your backend.
+Install `npm install @orbitkitweb3/sdk` and run this in your backend.
 
 ```js
 import { OrbitKit } from '@orbitkitweb3/sdk'
@@ -210,12 +210,12 @@ The worker checks for queued events about every 20 seconds. Non-2xx responses an
 Run this command from a trusted project folder with Node.js 24.5+ and npm.
 
 ```sh
-npx --yes https://raw.githubusercontent.com/CarolTea/OrbitKit_MVP/v0.7.0/packages/console.tgz
+npx --yes https://raw.githubusercontent.com/CarolTea/OrbitKit_MVP/v0.7.1/packages/console.tgz
 ```
 
 Open http://127.0.0.1:4173 and select **Customers → Add customer**. Use an opaque customer reference. In **Sandbox**, click the customer to create a payment link. No wallet or account is required. Links on 127.0.0.1 work on this device only. The console stores its database and optional Testnet key under `.orbitkit/.private` in the current directory. Keep that directory private. Restart from the same directory to reuse it.
 
-For Testnet stop the console, run the same npx command with ` setup` appended, then restart it. See the funding notes below. The local console uses an independent ledger. [Versioned GitHub archives](https://github.com/CarolTea/OrbitKit_MVP/tree/v0.7.0/packages) are also available.
+For Testnet stop the console, run the same npx command with ` setup` appended, then restart it. See the funding notes below. The local console uses an independent ledger. [Versioned GitHub archives](https://github.com/CarolTea/OrbitKit_MVP/tree/v0.7.1/packages) are also available.
 
 ## Run from source
 
@@ -262,8 +262,8 @@ The checkout checks that Circle offers a zero-fee Standard burn for the chosen r
 For local development keep the console running. For hosted use follow [the hosted guide](#use-the-hosted-api). In another terminal inside your app install the SDK. The second package is optional for apps using React 18+.
 
 ```sh
-npm install @orbitkitweb3/sdk@0.7.0
-npm install @orbitkitweb3/react@0.5.0
+npm install @orbitkitweb3/sdk
+npm install @orbitkitweb3/react
 ```
 
 Save this as `deposit.mjs` and run `node deposit.mjs` on your backend.

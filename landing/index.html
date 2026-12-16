@@ -7,11 +7,11 @@
 </head><body>
 <header><nav><a href="#top"><img src="logo-dark.svg" alt="OrbitKit" width="148"></a><div><a href="#demo">Demo</a><a href="#developers">Developers</a><a href="#pricing">Pricing</a><a href="https://github.com/CarolTea/OrbitKit_MVP">GitHub ↗</a></div><a class="outline" href="https://orbitkitweb3.vercel.app">Open console ↗</a></nav></header>
 <main id="top">
-<section class="hero"><div><small><i></i> STELLAR TESTNET</small>
+<section class="hero"><div><small><i></i> STELLAR TESTNET MVP</small>
 <h1>Your app runs<br>on Stellar.<br><span>Your customers<br>don’t have to.</span></h1>
 <p>Accept USDC from Arc, Ethereum and Solana with one SDK. Send funds to each customer’s Stellar wallet, a shared account or a Soroban vault. OrbitKit matches each deposit to the right customer.</p>
 <div class="actions"><a class="btn" href="#demo">Try checkout ↓</a><a href="#video">Watch demo ▶</a><a href="#developers">SDK ↓</a><a href="https://drive.google.com/file/d/1qO8SvfQuIiHE_qh-8uTCezOEed6R9fOx/view?usp=drive_link">Pitch deck ↗</a></div>
-<button class="cmd" data-copy="local"><code id="local">npx --yes https://raw.githubusercontent.com/CarolTea/OrbitKit_MVP/v0.7.0/packages/console.tgz</code><span>Copy</span></button>
+<button class="cmd" data-copy="local"><code id="local">npx --yes https://raw.githubusercontent.com/CarolTea/OrbitKit_MVP/v0.7.1/packages/console.tgz</code><span>Copy</span></button>
 <div class="hint">Local sandbox · Node.js 24.5+ · No wallet required</div></div>
 <img src="orbit.svg" alt="" class="art"></section>
 <div class="light" id="demo"><section>
@@ -22,13 +22,13 @@
 <h3>Standard</h3>
 <p>Choose a shared Stellar account for a wallet or fintech that manages funds in its own backend. A muxed account address identifies each customer.</p>
 <h3>Direct</h3><p>Let customers fund their own Stellar wallets. Your app gets a receipt. The funds land in the customer’s account without a separate payout.</p>
-<h3>Smart Treasury <small>EXPERIMENTAL</small></h3>
+<h3>Smart Treasury</h3>
 <p>Choose a shared Soroban vault for a DeFi app that needs a smart contract to hold deposits. Each customer gets a unique muxed contract address.</p>
 <p>All three use Circle CCTP and support signed settlement webhooks.</p>
 <a href="#pricing">Compare proposed plans ↓</a>
 </div>
 <article><div class="row"><strong>Deposit for João</strong><small>Sandbox</small></div><h3>1.00 USDC</h3>
-<label for="type">Destination</label><select id="type"><option value="classic">Standard</option><option value="direct">Direct</option><option value="smart">Smart Treasury (experimental)</option></select>
+<label for="type">Destination</label><select id="type"><option value="classic">Standard</option><option value="direct">Direct</option><option value="smart">Smart Treasury</option></select>
 <label for="source">Pay from</label><select id="source"><option>Arc Testnet</option><option>Ethereum Sepolia</option><option>Solana Devnet</option></select>
 <div class="row">On Stellar <b id="dest">Shared account</b></div><div class="row">Customer ID <b>102</b></div>
 <button id="run">Simulate deposit →</button><output aria-live="polite">Simulation only. No funds move.</output></article>
@@ -37,7 +37,7 @@
 <div class="film">
 <small>02 / PRODUCT DEMO</small>
 <h2>From checkout to Stellar</h2>
-<video poster="demo-preview.jpg" aria-label="OrbitKit console demo with English captions" width="100%" controls playsinline preload="metadata" src="https://raw.githubusercontent.com/CarolTea/OrbitKit_MVP/demo-v0.7.0/evidence/OrbitKit-demo.mp4"></video>
+<video poster="demo-preview.jpg" aria-label="OrbitKit console demo with English captions" width="100%" controls playsinline preload="metadata" src="https://raw.githubusercontent.com/CarolTea/OrbitKit_MVP/demo-v0.7.1/evidence/OrbitKit-demo.mp4"></video>
 <p>Try Standard, Direct and Smart Treasury in Sandbox. Verify all 11 testnet deposits in the <a href="https://github.com/CarolTea/OrbitKit_MVP#direct">GitHub guide ↗</a>.</p>
 </div>
 <div class="proof">
@@ -56,7 +56,7 @@
 <p id="guide">Run in a trusted folder with Node.js 24.5+ and npm. Open http://127.0.0.1:4173 and select Sandbox to create a payment link.</p>
 <a id="docs" href="https://github.com/CarolTea/OrbitKit_MVP#start-without-cloning">Read the guide ↗</a></div>
 <div>
-<aside><button data-copy="install"><code id="install">npx --yes https://raw.githubusercontent.com/CarolTea/OrbitKit_MVP/v0.7.0/packages/console.tgz</code><span>Copy</span></button>
+<aside><button data-copy="install"><code id="install">npx --yes https://raw.githubusercontent.com/CarolTea/OrbitKit_MVP/v0.7.1/packages/console.tgz</code><span>Copy</span></button>
 <div id="extra"><pre>Open http://127.0.0.1:4173
 
 Select Sandbox
@@ -100,10 +100,10 @@ export function Checkout({ sessionId }) {
 <div class="plan"><h3>Smart Treasury</h3><p>Receive deposits in a shared Soroban vault.</p>
 <strong>$99/month <span>+ 0.1% of settled volume</span></strong>
 <p>At $100,000 settled in a month, you’d pay $199.</p></div>
-<div class="plan-end"><p>No setup fee. Network fees are separate. The experimental vault uses test USDC and does not support customer withdrawals.</p>
+<div class="plan-end"><p>No setup fee. Network fees are separate.</p>
 <a class="btn" href="https://orbitkitweb3.vercel.app">Try the free console ↗</a></div>
 </section>
-</main><footer><img src="logo-dark.svg" width="116" alt="OrbitKit"><a href="https://github.com/CarolTea/OrbitKit_MVP/tree/v0.7.0/sdk">SDK ↗</a><a href="https://github.com/CarolTea/OrbitKit_MVP">GitHub ↗</a></footer>
+</main><footer><img src="logo-dark.svg" width="116" alt="OrbitKit"><a href="https://github.com/CarolTea/OrbitKit_MVP/tree/v0.7.1/sdk">SDK ↗</a><a href="https://github.com/CarolTea/OrbitKit_MVP">GitHub ↗</a></footer>
 <script>
 const source=document.getElementById('source'),run=document.getElementById('run'),result=document.querySelector('output');
 function reset(){result.textContent='Simulation only. No funds move.';run.textContent='Simulate deposit →';run.dataset.done=''}
@@ -118,11 +118,11 @@ run.onclick=()=>{if(run.dataset.done)return reset();treasury.disabled=source.dis
 const byId=id=>document.getElementById(id)
 const options=[
 [byId('local').textContent,byId('guide').textContent,'start-without-cloning',byId('extra').innerHTML],
-['npm install @orbitkitweb3/sdk@0.7.0','Create a free workspace in the console. Set ORBIT_API_KEY on your backend, save the example as deposit.mjs and run node deposit.mjs. Check settlement before crediting a balance.','use-the-hosted-api',byId('sdk').innerHTML],
-['npm install @orbitkitweb3/react@0.5.0','For React 18+, create a hosted deposit with the backend SDK first. Pass deposit.id as sessionId. Keep your API key on the server.','integrate',byId('react').innerHTML],
+['npm install @orbitkitweb3/sdk','Create a free workspace in the console. Set ORBIT_API_KEY on your backend, save the example as deposit.mjs and run node deposit.mjs. Check settlement before crediting a balance.','use-the-hosted-api',byId('sdk').innerHTML],
+['npm install @orbitkitweb3/react','For React 18+, create a hosted deposit with the backend SDK first. Pass deposit.id as sessionId. Keep your API key on the server.','integrate',byId('react').innerHTML],
 ['git clone https://github.com/CarolTea/OrbitKit_MVP.git\ncd OrbitKit_MVP\nnpm ci\nnpm test\nnpm run build\nnpm start','Use Node.js 24.5+ and npm. After the tests and build, open http://127.0.0.1:4173 and choose Verify recorded deposits.','run-from-source','']]
-options.push(['npm install @orbitkitweb3/sdk@0.7.0','Create a workspace in the console and set ORBIT_API_KEY on the server. At checkout, simulate a deposit from Arc, Ethereum or Solana. Use Testnet only with test assets.','smart-treasury',byId('sdk').innerHTML.replace("mode: 'Sandbox'","treasury: 'smart',\n  mode: 'Sandbox'")])
-options.push(['npm install @orbitkitweb3/sdk@0.7.0','Get a signed notification when a deposit settles. In the hosted console, open Developers → Settlement webhooks. Choose Use demo receiver, then Send test event.','hosted-webhooks',`<pre>import { OrbitKit } from '@orbitkitweb3/sdk'
+options.push(['npm install @orbitkitweb3/sdk','Create a workspace in the console and set ORBIT_API_KEY on the server. At checkout, simulate a deposit from Arc, Ethereum or Solana. Use Testnet only with test assets.','smart-treasury',byId('sdk').innerHTML.replace("mode: 'Sandbox'","treasury: 'smart',\n  mode: 'Sandbox'")])
+options.push(['npm install @orbitkitweb3/sdk','Get a signed notification when a deposit settles. In the hosted console, open Developers → Settlement webhooks. Choose Use demo receiver, then Send test event.','hosted-webhooks',`<pre>import { OrbitKit } from '@orbitkitweb3/sdk'
 
 const kit = new OrbitKit({
   baseUrl: 'https://orbitkitweb3.vercel.app',
