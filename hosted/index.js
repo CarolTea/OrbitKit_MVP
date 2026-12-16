@@ -1,3 +1,11 @@
+import {
+  deliver,
+  disable,
+  manage,
+  enqueue,
+  event,
+  receive,
+} from "./webhooks.js";
 import { Buffer } from "node:buffer";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import postgres from "npm:postgres@3.4.7";
@@ -90,7 +98,9 @@ async function settle(d) {
     const [credit] =
       await t`insert into orbit.credits(id,nonce) values(${d.id},${d.nonce}) on conflict do nothing returning id`;
     if (!credit) return false;
-    await t`update orbit.deposits set body=${t.json({ ...d, status: "Settled", error: null })} where id=${d.id}`;
+    const [{ owner }] =
+      await t`update orbit.deposits set body=${t.json({ ...d, status: "Settled", error: null })} where id=${d.id} returning owner`;
+    await enqueue(t, owner, event(d));
     return true;
   });
 }
@@ -104,6 +114,7 @@ async function worker(ticket) {
       await setup();
       return json({ ready: true });
     }
+    await deliver(sql).catch(() => console.error("Webhook worker failed"));
     const [secret] =
       await sql`select decrypted_secret as value from vault.decrypted_secrets where name='orbit_testnet'`;
     const signer = S.Keypair.fromSecret(secret.value);
@@ -179,6 +190,11 @@ async function handle(req) {
     } catch {
       fail(400, "Invalid JSON");
     }
+    if (resource === "inbox" && !id) {
+      if (!(await receive(sql, req, raw, body.id)))
+        fail(403, "Invalid delivery");
+      return json({ received: true });
+    }
   }
   if (resource === "workspaces" && !id && post) {
     const ip = (req.headers.get("x-forwarded-for") ?? "unknown")
@@ -248,7 +264,10 @@ async function handle(req) {
     }
     fail(400, "Unsupported action");
   }
-  if (id || !["customers", "chains", "deposits", "revoke"].includes(resource))
+  if (
+    id ||
+    !["customers", "chains", "deposits", "revoke", "webhook"].includes(resource)
+  )
     fail(404, "Not found");
   const auth = req.headers.get("authorization") ?? "";
   if (!/^Bearer ok_test_[0-9a-f]{64}$/.test(auth))
@@ -257,13 +276,31 @@ async function handle(req) {
     await sql`select id from orbit.workspaces where digest=${digest(auth.slice(7))}`;
   if (!workspace) fail(401, "Invalid workspace key");
   const owner = workspace.id;
+  if (resource === "webhook") {
+    if (post) {
+      await limit("hook:" + owner, 10);
+      await limit("hooks-total:" + owner, 60, 1440);
+    }
+    return json(
+      await manage(
+        sql,
+        owner,
+        digest(auth.slice(7)),
+        post ? body : undefined,
+        fail,
+      ),
+    );
+  }
   if (!post && resource === "deposits") {
     const rows =
       await sql`select body from orbit.deposits where owner=${owner} order by created_at desc`;
     return json(rows.map((r) => r.body));
   }
   if (resource === "revoke" && post) {
-    await sql`update orbit.workspaces set digest=${digest(randomUUID())} where id=${owner}`;
+    await sql.begin(async (t) => {
+      await t`update orbit.workspaces set digest=${digest(randomUUID())} where id=${owner}`;
+      await disable(t, owner);
+    });
     return json({ revoked: true });
   }
   const [{ public_key: base }] = await sql`select public_key from orbit.worker`;

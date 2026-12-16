@@ -19,6 +19,22 @@ export type Session = {
   stellar?: string;
   error?: string;
 };
+export type WebhookStatus = {
+  host: string | null;
+  deliveries: Array<{
+    id: string;
+    type: "webhook.test" | "deposit.settled";
+    mode: Session["mode"];
+    source: Source | null;
+    treasury: "smart" | "classic" | null;
+    created_at: string;
+    status:
+      "queued" | "sending" | "delivered" | "retrying" | "failed" | "cancelled";
+    attempts: number;
+    code: number | null;
+    due: string | null;
+  }>;
+};
 export function orbit(url = "", key = "") {
   async function api(path: string, body?: unknown) {
     const res = await fetch(url + "/v1/" + path, {
@@ -53,6 +69,15 @@ export function orbit(url = "", key = "") {
       api("customers", { customer }),
     workspace: (): Promise<{ workspaceId: string; key: string }> =>
       api("workspaces", {}),
+    webhook: (): Promise<WebhookStatus> => api("webhook"),
+    configureWebhook: (
+      url: string,
+    ): Promise<{ host: string; secret: string }> =>
+      api("webhook", { action: "configure", url }),
+    testWebhook: (): Promise<{ id: string }> =>
+      api("webhook", { action: "test" }),
+    disableWebhook: (): Promise<{ disabled: true }> =>
+      api("webhook", { action: "disable" }),
     config: () => api("chains"),
   };
 }
@@ -63,6 +88,18 @@ export class OrbitKit {
   constructor({ baseUrl = "http://127.0.0.1:4173", apiKey = "" } = {}) {
     this.origin = new URL(baseUrl).origin;
     this.api = orbit(this.origin, apiKey);
+  }
+  getWebhook() {
+    return this.api.webhook();
+  }
+  configureWebhook(url: string) {
+    return this.api.configureWebhook(url);
+  }
+  testWebhook() {
+    return this.api.testWebhook();
+  }
+  disableWebhook() {
+    return this.api.disableWebhook();
   }
   registerCustomer(customerId: string) {
     return this.api.customer(customerId);
@@ -90,4 +127,36 @@ export class OrbitKit {
       throw Error("Upgrade your OrbitKit server for Smart Treasury");
     return { ...session, checkoutUrl: this.origin + "/?pay=" + session.id };
   }
+}
+
+/** Hosted delivery only. Verify the exact UTF-8 body before parsing JSON. */
+export async function verifyWebhook(
+  raw: string,
+  headers: Pick<Headers, "get">,
+  secret: string,
+): Promise<boolean> {
+  const time = headers.get("x-orbit-timestamp") ?? "",
+    sig = headers.get("x-orbit-signature") ?? "";
+  if (
+    typeof secret !== "string" ||
+    !/^[a-f0-9]{64}$/.test(secret) ||
+    !/^\d{10}$/.test(time) ||
+    Math.abs(Date.now() / 1000 - Number(time)) > 300 ||
+    !/^[a-f0-9]{64}$/.test(sig)
+  )
+    return false;
+  const encoder = new TextEncoder();
+  const key = await crypto.subtle.importKey(
+    "raw",
+    encoder.encode(secret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["verify"],
+  );
+  return crypto.subtle.verify(
+    "HMAC",
+    key,
+    Uint8Array.from(sig.match(/../g)!, (x) => parseInt(x, 16)),
+    encoder.encode(time + "." + raw),
+  );
 }

@@ -587,3 +587,65 @@ section p {
   color: #376256;
   font-size: 13px;
 }
+.hooks {
+  border-bottom: 1px solid #dae6df;
+  margin-bottom: 24px;
+  padding-bottom: 20px;
+  overflow-wrap: anywhere;
+}
+.hooks h3 {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  margin: 4px 0 12px;
+}
+.hooks h3 span {
+  color: #006851;
+  background: #e3f8f1;
+  font-size: 13px;
+  letter-spacing: 0;
+  padding: 6px 12px;
+  border-radius: 20px;
+}
+.hooks form {
+  margin: 18px 0;
+}
+.hooks input {
+  margin-bottom: 5px;
+}
+.hooks form p {
+  font-size: 13px;
+  margin-top: 0;
+}
+.hookbuttons,
+.delivery {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.newsecret {
+  border-radius: 10px;
+  padding: 14px;
+  background: #eff8f5;
+  margin-bottom: 20px;
+}
+.newsecret code {
+  display: block;
+  margin: 10px 0;
+  word-break: break-all;
+}
+.deliveries {
+  max-height: 275px;
+  overflow: auto;
+  margin-bottom: 14px;
+}
+.delivery {
+  font-size: 13px;
+  line-height: 1.65;
+  justify-content: space-between;
+  padding: 12px 0;
+  border-top: 1px solid #e2e9e6;
+}
+.delivery b {
+  color: #006851;
+}

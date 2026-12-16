@@ -5,6 +5,7 @@ const root = "artifacts/orbit-edge/";
 const read = (file) => fs.readFileSync(file, "utf8");
 for (const file of [
   "hosted/index.js",
+  "hosted/webhooks.js",
   "server/chain.js",
   "server/routes.js",
   "server/bridge.js",

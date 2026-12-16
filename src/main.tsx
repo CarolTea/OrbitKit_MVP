@@ -397,6 +397,190 @@ function Welcome() {
   );
 }
 
+function Webhooks() {
+  const [data, setData] = useState<import("../sdk").WebhookStatus>();
+  const [url, setUrl] = useState(""),
+    [secret, setSecret] = useState(""),
+    [note, setNote] = useState(""),
+    [error, setError] = useState(""),
+    [busy, setBusy] = useState(false);
+  async function load() {
+    setData(await api.webhook());
+  }
+  useEffect(() => {
+    let active = true;
+    const read = () =>
+      api
+        .webhook()
+        .then((r) => {
+          if (active) setData(r);
+        })
+        .catch((e) => {
+          if (active) setError(e.message);
+        });
+    read();
+    const timer = setInterval(read, 12000);
+    return () => {
+      active = false;
+      clearInterval(timer);
+    };
+  }, []);
+  async function run(
+    action: "configure" | "test" | "disable" | "refresh",
+    target = "",
+  ) {
+    if (
+      data?.host &&
+      (action === "disable" || action === "configure") &&
+      !confirm(
+        "Retire the current signing secret and cancel pending deliveries?",
+      )
+    )
+      return;
+    setBusy(true);
+    setNote("");
+    setError("");
+    try {
+      if (action === "configure") {
+        const result = await api.configureWebhook(target);
+        setSecret(result.secret);
+        setUrl("");
+        setNote(
+          "Endpoint saved. Copy the signing secret before leaving this page.",
+        );
+      } else if (action === "test") {
+        await api.testWebhook();
+        setNote("Test queued. Delivery history updates automatically.");
+      } else if (action === "disable") {
+        await api.disableWebhook();
+        setSecret("");
+        setNote("Webhook disabled.");
+      }
+      await load();
+    } catch (e: any) {
+      setError(e.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <div className="hooks">
+      <h3>
+        Settlement webhooks <span>{data?.host ?? "Not connected"}</span>
+      </h3>
+      <p>
+        Receive a signed POST when a Standard or Smart Treasury deposit settles.
+        Both Sandbox and Testnet events go to this endpoint. Use the demo
+        receiver to try it without a server.
+      </p>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          run("configure", url.trim());
+        }}
+      >
+        <label>
+          HTTPS endpoint
+          <input
+            required
+            type="url"
+            autoComplete="off"
+            value={url}
+            placeholder="https://your-app.vercel.app/api/deposits"
+            onChange={(e) => setUrl(e.target.value)}
+          />
+        </label>
+        <p>
+          Use a path on vercel.app, netlify.app or supabase.co. No query strings
+          or redirects.
+        </p>
+        <div className="hookbuttons">
+          <button className="primary" disabled={!data || busy}>
+            {data?.host ? "Replace endpoint" : "Save endpoint"}
+          </button>
+          {data?.host !== "Demo receiver" && (
+            <button
+              type="button"
+              disabled={!data || busy}
+              onClick={() => run("configure", "demo")}
+            >
+              Use demo receiver
+            </button>
+          )}
+          {data?.host && (
+            <>
+              <button type="button" disabled={busy} onClick={() => run("test")}>
+                Send test event
+              </button>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => run("disable")}
+              >
+                Disable
+              </button>
+            </>
+          )}
+        </div>
+      </form>
+      {error && <p role="alert">{error}</p>}
+      <p role="status">{note}</p>
+      {secret && (
+        <div className="newsecret">
+          <b>Signing secret · shown once</b>
+          <code>{secret}</code>
+          <div className="hookbuttons">
+            <CopyText value={secret} />
+            <button onClick={() => setSecret("")}>Hide secret</button>
+          </div>
+        </div>
+      )}
+      <h3>
+        Delivery history{" "}
+        <button
+          aria-label="Refresh deliveries"
+          disabled={busy}
+          onClick={() => run("refresh")}
+        >
+          <RefreshCw />
+        </button>
+      </h3>
+      {!data?.deliveries.length && (
+        <p>Send a test event or settle a deposit to see deliveries here.</p>
+      )}
+      <div className="deliveries">
+        {data?.deliveries.map((d) => (
+          <div className="delivery" key={d.id}>
+            <div>
+              <b>{d.type}</b> · {d.mode}{" "}
+              {d.source && " · " + routes[d.source].label}{" "}
+              {d.treasury &&
+                (d.treasury === "smart" ? " · Smart Treasury" : " · Standard")}
+              <div>
+                {new Date(d.created_at).toLocaleString()} ·{" "}
+                <code title={d.id}>{short(d.id)}</code>
+              </div>
+            </div>
+            <div>
+              <b>{d.status}</b>
+              {!!d.code && " · HTTP " + d.code} · {d.attempts}{" "}
+              {d.attempts === 1 ? "attempt" : "attempts"}
+              {d.status === "retrying" && d.due && (
+                <div>
+                  Next attempt after {new Date(d.due).toLocaleTimeString()}
+                </div>
+              )}
+            </div>
+          </div>
+        ))}
+      </div>
+      <a href="https://github.com/CarolTea/OrbitKit_MVP#hosted-webhooks">
+        Verify signatures on your server ↗
+      </a>
+    </div>
+  );
+}
+
 function App() {
   const [smart, setSmart] = useState(false);
   const [mode, M] = useState<Session["mode"]>("Sandbox"),
@@ -547,7 +731,7 @@ function App() {
           {title[page]}
           <a
             className="download"
-            href="https://github.com/CarolTea/OrbitKit_MVP/archive/refs/tags/v0.5.0.zip"
+            href="https://github.com/CarolTea/OrbitKit_MVP/archive/refs/tags/v0.6.0.zip"
           >
             Download source ↓
           </a>
@@ -640,6 +824,7 @@ function App() {
             clients
           ) : page === 3 ? (
             <section>
+              {hosted && <Webhooks />}
               <h3>Developer quickstart</h3>
               <p>
                 Create a session server-side. Send the hosted link to your
@@ -649,7 +834,7 @@ function App() {
                 For Smart Treasury, add <code>treasury: &quot;smart&quot;</code>{" "}
                 to createDeposit.
               </p>
-              <pre>npm install @orbitkitweb3/sdk@0.5.0</pre>
+              <pre>npm install https://raw.githubusercontent.com/CarolTea/OrbitKit_MVP/v0.6.0/packages/sdk.tgz</pre>
               <pre>{`import { OrbitKit } from '@orbitkitweb3/sdk'
 const kit = new OrbitKit({ baseUrl: '${location.origin}', apiKey: process.env.ORBIT_API_KEY })
 const deposit = await kit.createDeposit({ customerId: 'order-42', amount: '1.00', mode: '${mode}' })
@@ -679,16 +864,16 @@ console.log(deposit.checkoutUrl)`}</pre>
                 </>
               )}
               <p>
-                <a href="https://github.com/CarolTea/OrbitKit_MVP/archive/refs/tags/v0.5.0.zip">
+                <a href="https://github.com/CarolTea/OrbitKit_MVP/archive/refs/tags/v0.6.0.zip">
                   Download SDK, source and evidence ↓
                 </a>
               </p>
               {hosted ? (
                 <>
                   <p>
-                    Read status with kit.getDeposit(deposit.id). Hosted webhooks
-                    are unavailable. Use opaque customer IDs. Checkout links
-                    grant access to one deposit.
+                    Use kit.getDeposit(deposit.id) to reconcile missed events.
+                    Use opaque customer IDs. Checkout links grant access to one
+                    deposit.
                   </p>
                   <button
                     onClick={async () => {

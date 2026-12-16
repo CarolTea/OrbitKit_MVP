@@ -4,6 +4,7 @@ language plpgsql set search_path='' as $$
 declare token uuid;
 begin
  if not exists(select from orbit.worker where public_key is null) and
+    not exists(select from orbit.deliveries where due<=now()) and
     not exists(select from orbit.deposits where body->>'status' in ('Attesting','Minting') and attempts<240 and next_attempt<=now()) then return; end if;
  update orbit.worker set ticket=gen_random_uuid()
  where lease_until is null or lease_until<now() returning ticket into token;

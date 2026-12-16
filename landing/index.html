@@ -48,7 +48,7 @@
 </div>
 </section>
 <section id="developers"><div><small>03 / DEVELOPERS</small><h2>Start building</h2>
-<div class="options" role="group" aria-label="Setup instructions"><button data-view="0" aria-pressed="true">Local demo</button><button data-view="1" aria-pressed="false">SDK</button><button data-view="2" aria-pressed="false">React</button><button data-view="3" aria-pressed="false">Source</button><button data-view="4" aria-pressed="false">Smart Treasury</button></div>
+<div class="options" role="group" aria-label="Setup instructions"><button data-view="0" aria-pressed="true">Local demo</button><button data-view="1" aria-pressed="false">SDK</button><button data-view="2" aria-pressed="false">React</button><button data-view="3" aria-pressed="false">Source</button><button data-view="4" aria-pressed="false">Smart Treasury</button><button data-view="5" aria-pressed="false">Webhooks</button></div>
 <p id="guide">Run in a trusted folder with Node.js 24.5+ and npm. Open http://127.0.0.1:4173 and select Sandbox to create a payment link.</p>
 <a id="docs" href="https://github.com/CarolTea/OrbitKit_MVP#start-without-cloning">Read the guide ↗</a></div>
 <div>
@@ -86,7 +86,7 @@ export function Checkout({ sessionId }) {
 <section id="pricing">
 <div class="plan-intro"><small>05 / PROPOSED HOSTED PLANS</small>
 <h2>Both models are free on testnet</h2>
-<p>These prices are estimates for a future hosted service. Both plans include checkout and settlement tracking across all three networks.</p></div>
+<p>These prices are estimates for a future hosted service. Both plans include checkout, settlement tracking and signed webhooks across all three networks.</p></div>
 <div class="plan"><h3>Standard</h3><p>Receive deposits in a shared Stellar account.</p>
 <strong>$20/month <span>+ 0.1% of settled volume</span></strong>
 <p>At $100,000 settled in a month, you’d pay $120.</p></div>
@@ -96,7 +96,7 @@ export function Checkout({ sessionId }) {
 <div class="plan-end"><p>No setup fee. Network fees are separate. The experimental vault uses test USDC and does not support customer withdrawals.</p>
 <a class="btn" href="https://orbitkitweb3.vercel.app">Try the free console ↗</a></div>
 </section>
-</main><footer><img src="logo-dark.svg" width="116" alt="OrbitKit"><a href="https://www.npmjs.com/package/@orbitkitweb3/sdk/v/0.5.0">npm ↗</a><a href="https://github.com/CarolTea/OrbitKit_MVP">GitHub ↗</a></footer>
+</main><footer><img src="logo-dark.svg" width="116" alt="OrbitKit"><a href="https://github.com/CarolTea/OrbitKit_MVP/tree/v0.6.0/sdk">SDK ↗</a><a href="https://github.com/CarolTea/OrbitKit_MVP">GitHub ↗</a></footer>
 <script>
 const source=document.getElementById('source'),run=document.getElementById('run'),result=document.querySelector('output');
 function reset(){result.textContent='Simulation only. No funds move.';run.textContent='Simulate deposit →';run.dataset.done=''}
@@ -111,10 +111,20 @@ run.onclick=()=>{if(run.dataset.done)return reset();treasury.disabled=source.dis
 const byId=id=>document.getElementById(id)
 const options=[
 [byId('local').textContent,byId('guide').textContent,'start-without-cloning',byId('extra').innerHTML],
-['npm install @orbitkitweb3/sdk@0.5.0','Create a free workspace in the console. Set ORBIT_API_KEY on your backend, save the example as deposit.mjs and run node deposit.mjs. Check settlement before crediting a balance.','use-the-hosted-api',byId('sdk').innerHTML],
+['npm install https://raw.githubusercontent.com/CarolTea/OrbitKit_MVP/v0.6.0/packages/sdk.tgz','Create a free workspace in the console. Set ORBIT_API_KEY on your backend, save the example as deposit.mjs and run node deposit.mjs. Check settlement before crediting a balance.','use-the-hosted-api',byId('sdk').innerHTML],
 ['npm install @orbitkitweb3/react@0.5.0','For React 18+, create a hosted deposit with the backend SDK first. Pass deposit.id as sessionId. Keep your API key on the server.','integrate',byId('react').innerHTML],
 ['git clone https://github.com/CarolTea/OrbitKit_MVP.git\ncd OrbitKit_MVP\nnpm ci\nnpm test\nnpm run build\nnpm start','Use Node.js 24.5+ and npm. After the tests and build, open http://127.0.0.1:4173 and choose Verify recorded deposits.','run-from-source','']]
-options.push(['npm install @orbitkitweb3/sdk@0.5.0','Create a workspace in the console and set ORBIT_API_KEY on the server. At checkout, simulate a deposit from Arc, Ethereum or Solana. Use Testnet only with test assets.','smart-treasury',byId('sdk').innerHTML.replace("mode: 'Sandbox'","treasury: 'smart',\n  mode: 'Sandbox'")])
+options.push(['npm install https://raw.githubusercontent.com/CarolTea/OrbitKit_MVP/v0.6.0/packages/sdk.tgz','Create a workspace in the console and set ORBIT_API_KEY on the server. At checkout, simulate a deposit from Arc, Ethereum or Solana. Use Testnet only with test assets.','smart-treasury',byId('sdk').innerHTML.replace("mode: 'Sandbox'","treasury: 'smart',\n  mode: 'Sandbox'")])
+options.push(['npm install https://raw.githubusercontent.com/CarolTea/OrbitKit_MVP/v0.6.0/packages/sdk.tgz','Get a signed notification when a deposit settles. In the hosted console, open Developers → Settlement webhooks. Choose Use demo receiver, then Send test event.','hosted-webhooks',`<pre>import { OrbitKit } from '@orbitkitweb3/sdk'
+
+const kit = new OrbitKit({
+  baseUrl: 'https://orbitkitweb3.vercel.app',
+  apiKey: process.env.ORBIT_API_KEY
+})
+
+// After configuring the receiver in the console
+await kit.testWebhook()
+const history = await kit.getWebhook()</pre>`])
 const views=document.querySelectorAll('[data-view]')
 views.forEach((btn,i)=>btn.onclick=()=>{
  views.forEach(v=>v.setAttribute('aria-pressed',String(btn===v)))
@@ -123,7 +133,7 @@ views.forEach((btn,i)=>btn.onclick=()=>{
  byId('guide').textContent=guide
  byId('docs').href='https://github.com/CarolTea/OrbitKit_MVP#'+anchor
  byId('extra').innerHTML=html
- byId('sample').hidden=i!==1&&i!==2&&i!==4
+ byId('sample').hidden=i!==1&&i!==2&&i!==4&&i!==5
 })
 document.querySelectorAll('[data-copy]').forEach(btn=>btn.onclick=async()=>{
  const text=byId(btn.dataset.copy).textContent,label=btn.querySelector('span')||btn
