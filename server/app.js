@@ -130,10 +130,12 @@ const server = http
         const proof = JSON.parse(
           fs.readFileSync(asset("evidence/deposits.json")),
         );
-        for (const i of [102, 103])
+        for (const file of fs
+          .readdirSync(asset("evidence/smart/"))
+          .filter((name) => name.endsWith(".json"))
+          .sort())
           proof.push(
-            JSON.parse(fs.readFileSync(asset("evidence/smart/" + i + ".json")))
-              .record,
+            JSON.parse(fs.readFileSync(asset("evidence/smart/" + file))).record,
           );
         const audit = ledger(":memory:");
         try {
@@ -242,8 +244,6 @@ const server = http
       const current = list().find((x) => x.id === id);
       const source = body.source === undefined ? "arc" : body.source;
       route(source);
-      if (current.treasury === "smart" && source !== "arc")
-        throw Error("Smart Treasury requires Arc");
       if (action === "simulate" && current.mode === "Sandbox") {
         if (current.status === "Settled") return json({ fresh: false });
         return json({

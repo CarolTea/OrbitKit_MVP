@@ -27,14 +27,18 @@ try {
     await p.locator(".checkout .route").filter({ hasText: source }).waitFor();
     await p.getByLabel("Close").click();
   }
-  await p.getByText("New deposit").click();
-  await p.getByLabel("Destination").selectOption("smart");
-  await p.getByText("Create payment link").click();
-  await p.getByText("Simulate deposit").waitFor();
-  assert.equal(await p.getByRole("radio").count(), 1);
-  await p.getByText("Simulate deposit").click();
-  await p.getByText("Deposit settled").waitFor();
-  await p.getByLabel("Close").click();
+  for (const source of ["Arc Testnet", "Ethereum Sepolia", "Solana Devnet"]) {
+    await p.getByText("New deposit").click();
+    await p.getByLabel("Destination").selectOption("smart");
+    await p.getByText("Create payment link").click();
+    await p.getByText("Simulate deposit").waitFor();
+    assert.equal(await p.getByRole("radio").count(), 3);
+    await p.getByRole("radio", { name: new RegExp(source) }).check();
+    await p.getByText("Simulate deposit").click();
+    await p.getByText("Deposit settled").waitFor();
+    await p.locator(".checkout .route").filter({ hasText: source }).waitFor();
+    await p.getByLabel("Close").click();
+  }
   await p.setViewportSize({ width: 375, height: 800 });
   assert(
     await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth),

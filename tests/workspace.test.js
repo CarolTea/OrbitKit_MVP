@@ -56,7 +56,18 @@ test(
     assert.equal(smart.mux, d.mux);
     assert.match(smart.address, /^W/);
     assert.match(smart.router, /^C/);
-    await assert.rejects(checkout.simulate(smart.id, "solana"), /Arc/);
+    for (const source of ["ethereum", "solana"]) {
+      const next = await sdk.createDeposit({
+        customerId: "abc",
+        amount: "0.10",
+        treasury: "smart",
+      });
+      assert.equal(next.address, smart.address);
+      assert.equal(next.router, smart.router);
+      assert.equal((await checkout.simulate(next.id, source)).fresh, true);
+      assert.equal((await checkout.simulate(next.id, "arc")).fresh, false);
+      assert.equal((await sdk.getDeposit(next.id)).source, source);
+    }
     assert.equal((await checkout.simulate(smart.id)).fresh, true);
     assert.equal((await checkout.simulate(smart.id)).fresh, false);
     assert.equal((await checkout.simulate(d.id)).fresh, true);

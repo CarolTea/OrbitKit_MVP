@@ -11,7 +11,7 @@
 <h1>Your app runs<br>on Stellar.<br><span>Your customers<br>don’t have to.</span></h1>
 <p>Accept USDC from Arc, Ethereum and Solana with one SDK. OrbitKit matches each deposit to the right customer in your Stellar app.</p>
 <div class="actions"><a class="btn" href="#demo">Try the demo ↓</a><a href="#video">Watch demo</a><a href="#developers">SDK ↓</a><a href="https://drive.google.com/file/d/1qO8SvfQuIiHE_qh-8uTCezOEed6R9fOx/view?usp=drive_link">Pitch deck ↗</a></div>
-<button class="cmd" data-copy="local"><code id="local">npx --yes https://raw.githubusercontent.com/CarolTea/OrbitKit_MVP/v0.4.0/packages/console.tgz</code><span>Copy</span></button>
+<button class="cmd" data-copy="local"><code id="local">npx --yes https://raw.githubusercontent.com/CarolTea/OrbitKit_MVP/v0.5.0/packages/console.tgz</code><span>Copy</span></button>
 <div class="hint">Local sandbox · Node.js 24.5+ · No wallet required</div></div>
 <img src="orbit.svg" alt="" class="art"></section>
 <div class="light" id="demo"><section>
@@ -25,12 +25,12 @@
 <div class="row">Destination <b id="dest">Stellar Testnet</b></div><div class="row">Customer ID <b>102</b></div>
 <button id="run">Simulate deposit →</button><output aria-live="polite">Simulation only. No funds move.</output></article>
 </section></div>
-<section id="smart"><div><small>SMART TREASURY / EXPERIMENTAL</small><h2>Two customers, one programmable vault</h2><p>For Arc Testnet deposits, the same Soroban router reads each customer’s W address from Circle’s signed message. The app can distinguish two equal deposits by their Stellar IDs.</p><a href="https://github.com/CarolTea/OrbitKit_MVP/tree/main/contracts">Inspect the contracts ↗</a></div><div><small>STELLAR TESTNET RECEIPTS</small><h3>2 × 1 USDC</h3><a class="receipt" href="https://stellar.expert/explorer/testnet/tx/0129a49f47639daa9ef615b116b732b6e40453c535801136d9b454c8c04e288e">João · ID 102 <span>View receipt ↗</span></a><a class="receipt" href="https://stellar.expert/explorer/testnet/tx/4c7d166ffa66e1219b274323704aaef5194426ff51daac73a435a2f8217402d8">Maria · ID 103 <span>View receipt ↗</span></a><p>The mint and vault transfer happen in one Stellar transaction. The Arc burn is separate. Test tokens only.</p></div></section><section id="video"><div><small>48-SECOND DEMO</small><h2>See both deposit options</h2><p>Watch the sandbox checkout, then compare six recorded testnet receipts.</p><a href="https://github.com/CarolTea/OrbitKit_MVP/blob/main/evidence/OrbitKit-demo.mp4">Open the video on GitHub ↗</a></div><video aria-label="OrbitKit console demo with English captions" width="100%" controls playsinline preload="metadata" src="https://raw.githubusercontent.com/CarolTea/OrbitKit_MVP/v0.4.0/evidence/OrbitKit-demo.mp4"></video></section><section id="developers"><div><small>02 / DEVELOPERS</small><h2>Start building</h2>
+<section id="smart"><div><small>SMART TREASURY / EXPERIMENTAL</small><h2>Two customers, one programmable vault</h2><p>João can deposit from Arc, Ethereum or Solana with the same Stellar ID. The router reads the customer address from Circle’s signed message, so the app can tell João’s deposits apart from Maria’s.</p><a href="https://github.com/CarolTea/OrbitKit_MVP/tree/main/contracts">Inspect the contracts ↗</a></div><div><small>STELLAR TESTNET RECEIPTS</small><h3>4 deposits · 3 networks</h3><a class="receipt" href="https://stellar.expert/explorer/testnet/tx/0129a49f47639daa9ef615b116b732b6e40453c535801136d9b454c8c04e288e">João · #102 · Arc <span>1.00 USDC ↗</span></a><a class="receipt" href="https://stellar.expert/explorer/testnet/tx/4c7d166ffa66e1219b274323704aaef5194426ff51daac73a435a2f8217402d8">Maria · #103 · Arc <span>1.00 USDC ↗</span></a><a class="receipt" href="https://stellar.expert/explorer/testnet/tx/d88679eff1f0e2fa6bd7f2147ac6c1b01046d71cc8edd68090f4de62cc34755e">João · #102 · Ethereum <span>0.10 USDC ↗</span></a><a class="receipt" href="https://stellar.expert/explorer/testnet/tx/fd83b43554259c851ff3cb37291b16f197453e4e57559e76a6050e078a1b0d1d">João · #102 · Solana <span>0.10 USDC ↗</span></a><p>The mint and vault transfer happen in one Stellar transaction. The source network burn is separate. Test tokens only.</p></div></section><section id="video"><div><small>48-SECOND DEMO</small><h2>See both deposit options</h2><p>Watch the sandbox checkout, then compare six recorded testnet receipts.</p><a href="https://github.com/CarolTea/OrbitKit_MVP/blob/main/evidence/OrbitKit-demo.mp4">Open the video on GitHub ↗</a></div><video aria-label="OrbitKit console demo with English captions" width="100%" controls playsinline preload="metadata" src="https://raw.githubusercontent.com/CarolTea/OrbitKit_MVP/v0.4.0/evidence/OrbitKit-demo.mp4"></video></section><section id="developers"><div><small>02 / DEVELOPERS</small><h2>Start building</h2>
 <div class="options" role="group" aria-label="Setup instructions"><button data-view="0" aria-pressed="true">Local demo</button><button data-view="1" aria-pressed="false">SDK</button><button data-view="2" aria-pressed="false">React</button><button data-view="3" aria-pressed="false">Source</button><button data-view="4" aria-pressed="false">Smart Treasury</button></div>
 <p id="guide">Run in a trusted folder with Node.js 24.5+ and npm. Open http://127.0.0.1:4173 and select Sandbox to create a payment link.</p>
 <a id="docs" href="https://github.com/CarolTea/OrbitKit_MVP#start-without-cloning">Read the guide ↗</a></div>
 <div>
-<aside><button data-copy="install"><code id="install">npx --yes https://raw.githubusercontent.com/CarolTea/OrbitKit_MVP/v0.4.0/packages/console.tgz</code><span>Copy</span></button>
+<aside><button data-copy="install"><code id="install">npx --yes https://raw.githubusercontent.com/CarolTea/OrbitKit_MVP/v0.5.0/packages/console.tgz</code><span>Copy</span></button>
 <div id="extra"><pre>Open http://127.0.0.1:4173
 
 Select Sandbox
@@ -70,21 +70,18 @@ function reset(){result.textContent='Simulation only. No funds move.';run.textCo
 const treasury=document.getElementById('type')
 treasury.onchange=()=>{
 const smart=treasury.value==='smart'
-source.selectedIndex=0
-for(let i=1;i<3;i++)source.options[i].disabled=smart
 document.getElementById('dest').textContent=smart?'Soroban vault':'Stellar Testnet'
 reset()
-if(smart)result.textContent='Arc Testnet only. Simulation, no funds move.'
 }
 source.onchange=reset;
 run.onclick=()=>{if(run.dataset.done)return reset();treasury.disabled=source.disabled=run.disabled=true;run.textContent='Simulating…';result.textContent='Checking settlement on Stellar Testnet…';setTimeout(()=>{result.textContent='✓ Simulated credit for João · 1 USDC from '+source.value+(treasury.value==='smart'?' · Vault ID 102':'');run.textContent='Try again';run.dataset.done='yes';treasury.disabled=source.disabled=run.disabled=false},1400)}
 const byId=id=>document.getElementById(id)
 const options=[
 [byId('local').textContent,byId('guide').textContent,'start-without-cloning',byId('extra').innerHTML],
-['npm install https://raw.githubusercontent.com/CarolTea/OrbitKit_MVP/v0.4.0/packages/sdk.tgz','Create a free workspace in the console. Set ORBIT_API_KEY on your backend, save the example as deposit.mjs and run node deposit.mjs. Check settlement before crediting a balance.','use-the-hosted-api',byId('sdk').innerHTML],
+['npm install https://raw.githubusercontent.com/CarolTea/OrbitKit_MVP/v0.5.0/packages/sdk.tgz','Create a free workspace in the console. Set ORBIT_API_KEY on your backend, save the example as deposit.mjs and run node deposit.mjs. Check settlement before crediting a balance.','use-the-hosted-api',byId('sdk').innerHTML],
 ['npm install @orbitkitweb3/react','For React 18+, create a hosted deposit with the backend SDK first. Pass deposit.id as sessionId. Keep your API key on the server.','integrate',byId('react').innerHTML],
 ['git clone https://github.com/CarolTea/OrbitKit_MVP.git\ncd OrbitKit_MVP\nnpm ci\nnpm test\nnpm run build\nnpm start','Use Node.js 24.5+ and npm. After the tests and build, open http://127.0.0.1:4173 and choose Verify recorded deposits.','run-from-source','']]
-options.push(['npm install https://raw.githubusercontent.com/CarolTea/OrbitKit_MVP/v0.4.0/packages/sdk.tgz','Create a workspace in the console and set ORBIT_API_KEY on the server. This example simulates an Arc deposit. Use Testnet only with test assets.','smart-treasury',byId('sdk').innerHTML.replace("mode: 'Sandbox'","treasury: 'smart',\n  mode: 'Sandbox'")])
+options.push(['npm install https://raw.githubusercontent.com/CarolTea/OrbitKit_MVP/v0.5.0/packages/sdk.tgz','Create a workspace in the console and set ORBIT_API_KEY on the server. At checkout, simulate a deposit from Arc, Ethereum or Solana. Use Testnet only with test assets.','smart-treasury',byId('sdk').innerHTML.replace("mode: 'Sandbox'","treasury: 'smart',\n  mode: 'Sandbox'")])
 const views=document.querySelectorAll('[data-view]')
 views.forEach((btn,i)=>btn.onclick=()=>{
  views.forEach(v=>v.setAttribute('aria-pressed',String(btn===v)))

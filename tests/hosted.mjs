@@ -27,7 +27,18 @@ try {
   });
   assert.equal(smart.mux, first.mux);
   assert.match(smart.address, /^W/);
-  await assert.rejects(api.simulate(smart.id, "ethereum"), /Arc/);
+  for (const source of ["ethereum", "solana"]) {
+    const next = await a.createDeposit({
+      customerId: "test-42",
+      amount: "0.10",
+      treasury: "smart",
+    });
+    assert.equal(next.address, smart.address);
+    assert.equal(next.router, smart.router);
+    assert.equal((await api.simulate(next.id, source)).fresh, true);
+    assert.equal((await api.simulate(next.id, "arc")).fresh, false);
+    assert.equal((await a.getDeposit(next.id)).source, source);
+  }
   assert.equal((await api.simulate(smart.id)).fresh, true);
   assert.equal((await api.simulate(smart.id)).fresh, false);
   const attempts = await Promise.all(

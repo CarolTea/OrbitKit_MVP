@@ -9,24 +9,24 @@
 OrbitKit lets apps accept USDC from three networks and match each deposit to the right customer on Stellar Testnet. Circle CCTP V2 moves the USDC. Your app chooses how to receive it.
 
 - **Standard** uses a shared Stellar account with a distinct muxed ID for each customer.
-- **[Smart Treasury](#smart-treasury) · Experimental** gives each customer a distinct deposit address on one shared Soroban vault. In our Arc test, João and Maria each sent 1 USDC. Their IDs let the app tell two equal deposits apart. [Verify both transactions](#smart-treasury).
+- **[Smart Treasury](#smart-treasury) · Experimental** gives each customer a distinct deposit address on one shared Soroban vault. João deposited from all three networks using ID 102. Maria used ID 103 in the same vault. [Verify the four deposits](#smart-treasury).
 
 | Source | Standard | Smart Treasury | Wallet and network costs |
 |---|---|---|---|
 | Arc Testnet | 2 verified deposits | [2 verified deposits](#smart-treasury) | EVM wallet, USDC |
-| Ethereum Sepolia | 1 verified deposit | Planned | EVM wallet, Sepolia ETH |
-| Solana Devnet | 1 verified deposit | Planned | Phantom-compatible wallet, Devnet SOL for gas and rent |
+| Ethereum Sepolia | 1 verified deposit | [1 verified deposit](#smart-treasury) | EVM wallet, Sepolia ETH |
+| Solana Devnet | 1 verified deposit | [1 verified deposit](#smart-treasury) | Phantom-compatible wallet, Devnet SOL for gas and rent |
 
 [Standard receipts](evidence/deposits.json) and [Smart Treasury receipts](evidence/smart) document testnet transactions. [Sandbox simulations](tests/simulated-burns.json) require no wallet. Fiat purchases and payouts are outside this prototype.
 
 ## Quick start
 
-The commands below use the GitHub v0.4.0 packages for Smart Treasury. The older npm registry release supports standard deposits.
+Use the GitHub v0.5.0 packages below for all three Smart Treasury routes.
 
 With Node.js 24.5+ and npm, run the local console in a trusted folder.
 
 ```sh
-npx --yes https://raw.githubusercontent.com/CarolTea/OrbitKit_MVP/v0.4.0/packages/console.tgz
+npx --yes https://raw.githubusercontent.com/CarolTea/OrbitKit_MVP/v0.5.0/packages/console.tgz
 ```
 
 Open http://127.0.0.1:4173 and choose **Sandbox**. [Run the walkthrough](#start-without-cloning), [integrate the SDK](#integrate) or [build from source](#run-from-source).
@@ -59,7 +59,7 @@ We encountered the funding problem while building PigFi on Stellar. **Carol Tava
 
 ## Smart Treasury
 
-**Experimental, Arc Testnet only.** In version 0.4.0, choose **New deposit → Destination → Smart Treasury**. The default remains a Stellar account. Both modes are free to try. Sandbox simulates the checkout. For an actual test transfer choose Testnet and use only faucet USDC. The vault is shared and controlled by the test operator.
+**Experimental · Test networks only.** In version 0.5.0, choose **New deposit → Destination → Smart Treasury**. The default remains a Stellar account. Both modes are free to try. Sandbox simulates the checkout. For an actual test transfer choose Testnet and use only faucet USDC. The vault is shared and controlled by the test operator.
 
 After initializing the backend SDK as described [below](#use-the-hosted-api), request a smart deposit with
 
@@ -71,22 +71,24 @@ const smart = await kit.createDeposit({
 console.log(smart.checkoutUrl)
 ```
 
-Two Arc burns reached the **same router and same vault**. The router reads the W address covered by Circle’s attestation and forwards only the newly received amount. The SDK returns a customer reference and the app reconciles the Stellar event.
+João sent 1 test USDC from Arc and 0.10 each from Ethereum and Solana. All three deposits reached the **same Soroban vault** with the same muxed contract address (ID 102). Maria’s 1 test USDC went to the same vault with ID 103. The app recorded four separate credits. The router reads the W address covered by Circle’s attestation and forwards only the newly received amount. The SDK returns a customer reference and the app reconciles the Stellar event.
 
-| Demo customer | Muxed contract ID | Test USDC | Arc Testnet | Stellar Testnet | Evidence |
+| Demo customer | Muxed contract ID | Test USDC | Source transaction | Stellar Testnet | Evidence |
 |---|---:|---:|---|---|---|
-| João | 102 | 1.00 | [Burn](https://explorer.testnet.arc.io/tx/0x04faf0718e0310b1811573b4a937c8a5bea9e1c5c9406dd3d3845b468d26df17) | [Ledger 6268415](https://stellar.expert/explorer/testnet/tx/0129a49f47639daa9ef615b116b732b6e40453c535801136d9b454c8c04e288e) | [JSON](evidence/smart/102.json) |
-| Maria | 103 | 1.00 | [Burn](https://explorer.testnet.arc.io/tx/0x41993583b3e9e02f7e93a0a894446adf82e54e2f19833fbafc22cb44fe3e2040) | [Ledger 6268418](https://stellar.expert/explorer/testnet/tx/4c7d166ffa66e1219b274323704aaef5194426ff51daac73a435a2f8217402d8) | [JSON](evidence/smart/103.json) |
+| João | 102 | 1.00 | [Arc Testnet](https://explorer.testnet.arc.io/tx/0x04faf0718e0310b1811573b4a937c8a5bea9e1c5c9406dd3d3845b468d26df17) | [Ledger 6268415](https://stellar.expert/explorer/testnet/tx/0129a49f47639daa9ef615b116b732b6e40453c535801136d9b454c8c04e288e) | [JSON](evidence/smart/102.json) |
+| Maria | 103 | 1.00 | [Arc Testnet](https://explorer.testnet.arc.io/tx/0x41993583b3e9e02f7e93a0a894446adf82e54e2f19833fbafc22cb44fe3e2040) | [Ledger 6268418](https://stellar.expert/explorer/testnet/tx/4c7d166ffa66e1219b274323704aaef5194426ff51daac73a435a2f8217402d8) | [JSON](evidence/smart/103.json) |
+| João | 102 | 0.10 | [Ethereum Sepolia](https://sepolia.etherscan.io/tx/0x8ef7d6ce30150f0bfb054f5be6fdc6c8334c0339d92f139dc1349390f57a23e8) | [Ledger 6270134](https://stellar.expert/explorer/testnet/tx/d88679eff1f0e2fa6bd7f2147ac6c1b01046d71cc8edd68090f4de62cc34755e) | [JSON](evidence/smart/ethereum-102.json) |
+| João | 102 | 0.10 | [Solana Devnet](https://explorer.solana.com/tx/2vrRFsTCRCZmZN6DvGcDcJyDmAomrtPWpBYZi3599XyE7D5bG8jiNj8UU7DNd7WZhwkxPGXNtghhgBjEKvs2nZJS?cluster=devnet) | [Ledger 6269968](https://stellar.expert/explorer/testnet/tx/fd83b43554259c851ff3cb37291b16f197453e4e57559e76a6050e078a1b0d1d) | [JSON](evidence/smart/solana-102.json) |
 
 [Contract source, build instructions and security limits](contracts/README.md) · [Demo video](evidence/OrbitKit-demo.mp4)
 
-The mint and final transfer are atomic inside the Stellar router call. The Arc burn is separate. Direct W forwarding failed in an earlier test. Do not bypass the router or repeat a burn to recover a delay. The proposed Smart Treasury plan would cost $99/month plus 0.1% of settled volume. Neither production plan is for sale.
+The mint and final transfer are atomic inside the Stellar router call. The burn on the source network is separate. Direct W forwarding failed in an earlier test. Do not bypass the router or repeat a burn to recover a delay. The proposed Smart Treasury plan would cost $99/month plus 0.1% of settled volume. Neither production plan is for sale.
 
 ## Use the hosted API
 
 Open [OrbitKit Cloud](https://orbitkitweb3.vercel.app/) and select **Create free workspace**. Save the key when it appears. Anyone holding it can access that workspace. The dashboard keeps it in session storage until sign-out or tab closure. Store it in your backend secret manager as `ORBIT_API_KEY`. Use **Developers → Revoke workspace key** to invalidate access permanently.
 
-Install `npm install https://raw.githubusercontent.com/CarolTea/OrbitKit_MVP/v0.4.0/packages/sdk.tgz` and run this in your backend.
+Install `npm install https://raw.githubusercontent.com/CarolTea/OrbitKit_MVP/v0.5.0/packages/sdk.tgz` and run this in your backend.
 
 ```js
 import { OrbitKit } from '@orbitkitweb3/sdk'
@@ -107,12 +109,12 @@ Use `origin="https://orbitkitweb3.vercel.app"` on the React component. Pass only
 Run this command from a trusted project folder with Node.js 24.5+ and npm.
 
 ```sh
-npx --yes https://raw.githubusercontent.com/CarolTea/OrbitKit_MVP/v0.4.0/packages/console.tgz
+npx --yes https://raw.githubusercontent.com/CarolTea/OrbitKit_MVP/v0.5.0/packages/console.tgz
 ```
 
 Open http://127.0.0.1:4173 and select **Customers → Add customer**. Use an opaque customer reference. In **Sandbox**, click the customer to create a payment link. No wallet or account is required. Links on 127.0.0.1 work on this device only. The console stores its database and optional Testnet key under `.orbitkit/.private` in the current directory. Keep that directory private. Restart from the same directory to reuse it.
 
-For Testnet stop the console, run the same npx command with ` setup` appended, then restart it. See the funding notes below. The local console uses an independent ledger. [Versioned GitHub archives](https://github.com/CarolTea/OrbitKit_MVP/tree/v0.4.0/packages) are also available.
+For Testnet stop the console, run the same npx command with ` setup` appended, then restart it. See the funding notes below. The local console uses an independent ledger. [Versioned GitHub archives](https://github.com/CarolTea/OrbitKit_MVP/tree/v0.5.0/packages) are also available.
 
 ## Run from source
 
@@ -159,7 +161,7 @@ The checkout checks that Circle offers a zero-fee Standard burn for the chosen r
 For local development keep the console running. For hosted use follow [the hosted guide](#use-the-hosted-api). In another terminal inside your app install the SDK. The second package is optional for apps using React 18+.
 
 ```sh
-npm install https://raw.githubusercontent.com/CarolTea/OrbitKit_MVP/v0.4.0/packages/sdk.tgz
+npm install https://raw.githubusercontent.com/CarolTea/OrbitKit_MVP/v0.5.0/packages/sdk.tgz
 npm install @orbitkitweb3/react
 ```
 
@@ -198,7 +200,7 @@ Use **Developers → Create workspace key** as operator. Save the key on your ba
 | GET | /v1/chains | Testnet configuration |
 | GET | /v1/proof | Verify stored examples in isolation |
 
-For Smart Treasury use only `arc`. For account deposits use `arc`, `ethereum` or `solana` as the source for simulation, preflight and tracking. Legacy requests default to Arc. A settled webhook includes `source`, `destination` and, on Testnet, `sourceTx` and `stellar`.
+For both treasury models use `arc`, `ethereum` or `solana` as the source for simulation, preflight and tracking. Legacy requests default to Arc. A settled webhook includes `source`, `destination` and, on Testnet, `sourceTx` and `stellar`.
 
 Set WEBHOOK_URL and WEBHOOK_SECRET together for an optional, trusted endpoint. Verify X-Orbit-Signature as the hex HMAC-SHA256 of the raw JSON body. Deduplicate by event id, check mode and ignore Sandbox events in any live integration. The SQLite outbox retries until a 2xx response. Delivery is at least once.
 

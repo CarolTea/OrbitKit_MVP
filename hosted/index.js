@@ -210,8 +210,6 @@ async function handle(req) {
     } catch {
       fail(400, "Unknown network");
     }
-    if (d.treasury === "smart" && source !== "arc")
-      fail(400, "Smart Treasury requires Arc");
     if (action === "simulate" && d.mode === "Sandbox")
       return json({
         fresh: await settle({ ...d, source, nonce: "demo-" + id }),

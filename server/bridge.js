@@ -49,7 +49,7 @@ export function validate(message, d) {
   const smart = d.treasury === "smart";
   if (
     smart &&
-    (d.source !== "arc" ||
+    (d.source == null ||
       d.base !== vault ||
       d.router !== router ||
       d.address !== smartAddress(d.mux))

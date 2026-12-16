@@ -190,7 +190,7 @@ function Checkout({
       </small>
       {row.treasury === "smart" && (
         <p>
-          Smart Treasury · Experimental · Arc only
+          Smart Treasury · Experimental
           <br />
           Shared test vault · No withdrawals in this demo
         </p>
@@ -202,11 +202,7 @@ function Checkout({
       {row.status === "Awaiting" && !saved && !legacy && (
         <fieldset className="sources" disabled={busy}>
           <legend>Pay from</legend>
-          {(
-            (row.treasury === "smart"
-              ? ["arc"]
-              : Object.keys(routes)) as Source[]
-          ).map((x) => (
+          {(Object.keys(routes) as Source[]).map((x) => (
             <label key={x}>
               <input
                 type="radio"
@@ -551,7 +547,7 @@ function App() {
           {title[page]}
           <a
             className="download"
-            href="https://github.com/CarolTea/OrbitKit_MVP/archive/refs/tags/v0.4.0.zip"
+            href="https://github.com/CarolTea/OrbitKit_MVP/archive/refs/tags/v0.5.0.zip"
           >
             Download source ↓
           </a>
@@ -651,11 +647,11 @@ function App() {
               </p>
               <p>
                 For Smart Treasury, add <code>treasury: &quot;smart&quot;</code>{" "}
-                to createDeposit. Arc only.
+                to createDeposit.
               </p>
               <pre>
                 npm install
-                https://raw.githubusercontent.com/CarolTea/OrbitKit_MVP/v0.4.0/packages/sdk.tgz
+                https://raw.githubusercontent.com/CarolTea/OrbitKit_MVP/v0.5.0/packages/sdk.tgz
               </pre>
               <pre>{`import { OrbitKit } from '@orbitkitweb3/sdk'
 const kit = new OrbitKit({ baseUrl: '${location.origin}', apiKey: process.env.ORBIT_API_KEY })
@@ -686,7 +682,7 @@ console.log(deposit.checkoutUrl)`}</pre>
                 </>
               )}
               <p>
-                <a href="https://github.com/CarolTea/OrbitKit_MVP/archive/refs/tags/v0.4.0.zip">
+                <a href="https://github.com/CarolTea/OrbitKit_MVP/archive/refs/tags/v0.5.0.zip">
                   Download SDK, source and evidence ↓
                 </a>
               </p>
@@ -865,9 +861,7 @@ console.log(deposit.checkoutUrl)`}</pre>
               <Checkout key={row.id} row={row} refresh={refresh} />
             ) : (
               <>
-                <small>
-                  {mode} · {smart ? "Arc" : "Arc, Ethereum or Solana"} → Stellar
-                </small>
+                <small>{mode} · Arc, Ethereum or Solana → Stellar</small>
                 <h2>New deposit</h2>
                 <label>
                   Customer
@@ -895,7 +889,7 @@ console.log(deposit.checkoutUrl)`}</pre>
                     <option value="smart">Smart Treasury (experimental)</option>
                   </select>
                 </label>
-                {smart && <p>Arc only · Shared test vault · No withdrawals</p>}
+                {smart && <p>Shared test vault · No withdrawals</p>}
                 <label>
                   Amount in USDC
                   <input
