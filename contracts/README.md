@@ -1,6 +1,6 @@
-# Smart Treasury experiment on Stellar Testnet
+# Smart Treasury on Stellar Testnet
 
-One router serves multiple muxed contract destinations under one vault. The W suffix is part of the Circle-attested message. The customer ID is public and identifies the intended credit, not the payer. This experiment uses native test USDC on Arc Testnet, Ethereum Sepolia and Solana Devnet.
+One router serves multiple muxed contract destinations under one vault. The W suffix is part of the Circle-attested message. The customer ID is public and identifies the intended credit, not the payer. The Testnet MVP uses native test USDC on Arc Testnet, Ethereum Sepolia and Solana Devnet.
 
 ## Reproduce the binaries and verify the receipts
 
@@ -21,7 +21,7 @@ The WAT files are the source. The build uses pinned WABT 1.0.37 and an explicit 
 
 ## How it works
 
-1. The standard Circle forwarder rejected a [direct W experiment](https://explorer.testnet.arc.io/tx/0xb4c77afd4d814b6a7aee7c7c6e8140412995206979d871214a55d7ef3055c778) at Stellar simulation after the Arc burn. That 1 test USDC remained unsettled at the time of testing. Do not use a W address as the Circle forwarding recipient.
+1. The standard Circle forwarder rejected a [direct W forwarding attempt](https://explorer.testnet.arc.io/tx/0xb4c77afd4d814b6a7aee7c7c6e8140412995206979d871214a55d7ef3055c778) at Stellar simulation after the Arc burn. That 1 test USDC remained unsettled at the time of testing. Do not use a W address as the Circle forwarding recipient.
 2. The new [hook builder](../server/chain.js) sets the forwarder as mint recipient and destination caller. Hook bytes 0–31 carry the header with length 56. Bytes 32–87 contain the router C address. Bytes 88–156 carry the final W address. The full CCTP message is 533 bytes.
 3. The router calls Circle’s mint_and_forward, reads the W suffix at offset 464, checks its base against the vault, checks the expected W and compares the exact new USDC balance delta in Stellar units. It transfers only that delta. The arithmetic accepts only nonnegative Soroban small i128 values (tag 11) and requires a positive payment. The app limits deposits to 0.001–100 test USDC.
 4. In the router invocation, minting and forwarding succeed or revert together on Stellar. The earlier source network burn is separate. The worker checks the attested message and Stellar transfer event including the ID before crediting once. The vault holds a pooled balance. Customer accounting stays in the app.

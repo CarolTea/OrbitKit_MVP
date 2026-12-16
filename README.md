@@ -2,49 +2,90 @@
 
 **Your app runs on Stellar. Your customers don’t have to.**
 
-[Watch the checkout demo](https://orbitkit-stellar.vercel.app/#video) · [Webhooks](#hosted-webhooks) · [Compare plans](#hosted-service-and-pricing) · [Smart Treasury](#smart-treasury) · [Landing page](https://orbitkit-stellar.vercel.app/) · [Pitch deck (PDF)](https://drive.google.com/file/d/1qO8SvfQuIiHE_qh-8uTCezOEed6R9fOx/view?usp=drive_link) · [Try the simulation](https://orbitkit-stellar.vercel.app/#demo) · [Hosted console](https://orbitkitweb3.vercel.app/) · [Verify transactions](#verify-the-on-chain-run)
+One TypeScript SDK lets customers pay with USDC from **Arc, Ethereum or Solana**. The app chooses where funds land on **Stellar** — the customer’s own wallet, a shared account or a Soroban vault. The customer sees the same checkout in all three cases.
 
 **Stellar Hacks · Full Orbit · Testnet MVP**
 
-[Install the SDK from npm](https://www.npmjs.com/package/@orbitkitweb3/sdk) · [Direct wallet deposits](#direct)
+[Watch the 61-second demo](https://orbitkit-stellar.vercel.app/#video) · [Try the checkout](https://orbitkit-stellar.vercel.app/#demo) · [Pitch deck](https://drive.google.com/file/d/1qO8SvfQuIiHE_qh-8uTCezOEed6R9fOx/view) · [npm SDK](https://www.npmjs.com/package/@orbitkitweb3/sdk) · [Soroban contracts](contracts/README.md)
 
-OrbitKit lets apps accept USDC from three networks and match each deposit to the right customer on Stellar Testnet. Circle CCTP V2 moves the USDC. Your app chooses how to receive it.
+## Judging quickstart
 
-- **Standard** uses a shared Stellar account with a distinct muxed ID for each customer.
-- **[Direct](#direct)** sends USDC to the customer’s own Stellar wallet. No shared treasury or second payout.
-- **[Smart Treasury](#smart-treasury)** gives each customer a distinct deposit address on one shared Soroban vault. João deposited from all three networks using ID 102. Maria used ID 103 in the same vault. [Verify the four deposits](#smart-treasury).
+**11 recorded Stellar Testnet deposits across all 9 combinations.** Each link below opens a separate Stellar transaction. The column headings lead to the corresponding source burns and settlement details.
 
-| Source | Direct | Standard | Smart Treasury | Wallet and network costs |
-|---|---|---|---|---|
-| Arc Testnet | [1 verified deposit](#direct) | 2 verified deposits | [2 verified deposits](#smart-treasury) | EVM wallet, USDC |
-| Ethereum Sepolia | [1 verified deposit](#direct) | 1 verified deposit | [1 verified deposit](#smart-treasury) | EVM wallet, Sepolia ETH |
-| Solana Devnet | [1 verified deposit](#direct) | 1 verified deposit | [1 verified deposit](#smart-treasury) | Phantom-compatible wallet, Devnet SOL for gas and rent |
+| Source | [Standard · shared account](#verify-the-on-chain-run) | [Direct · user wallet](#direct-testnet-receipts) | [Smart Treasury · Soroban vault](#smart-treasury) |
+|---|---|---|---|
+| Arc Testnet | [João · 1.00](https://stellar.expert/explorer/testnet/tx/679013de4a36869bdcb9898f22057164b35f84c31794524018ae4517aa122a12) / [Ana · 1.00](https://stellar.expert/explorer/testnet/tx/42501a4a4a5dc463099d071408511aab994219dc31cab7ff0cd428435688e260) | [João · 0.10](https://stellar.expert/explorer/testnet/tx/5e1b008594608d4bbf570e5535d256ecf8e015508938a8cbd2d3ee838546a907) | [João · 1.00](https://stellar.expert/explorer/testnet/tx/0129a49f47639daa9ef615b116b732b6e40453c535801136d9b454c8c04e288e) / [Maria · 1.00](https://stellar.expert/explorer/testnet/tx/4c7d166ffa66e1219b274323704aaef5194426ff51daac73a435a2f8217402d8) |
+| Ethereum Sepolia | [João · 1.00](https://stellar.expert/explorer/testnet/tx/7c43761682d6090f95432738c3b946a26a94c368f81d6d3782fb53985f68313f) | [João · 0.10](https://stellar.expert/explorer/testnet/tx/1e6e8527f6eb70fb2c596ca84f051961609243db5a662e801c567ed86c441163) | [João · 0.10](https://stellar.expert/explorer/testnet/tx/d88679eff1f0e2fa6bd7f2147ac6c1b01046d71cc8edd68090f4de62cc34755e) |
+| Solana Devnet | [Maria · 1.00](https://stellar.expert/explorer/testnet/tx/874811fbaa589e980937d77cbb4dd998f5a30b34ceefeda2a482999d088ff025) | [João · 0.10](https://stellar.expert/explorer/testnet/tx/b41d1e65cc9ff5031f0a492858b7c51e93e4a918ff6e9f892655c3f94d62a1f9) | [João · 0.10](https://stellar.expert/explorer/testnet/tx/fd83b43554259c851ff3cb37291b16f197453e4e57559e76a6050e078a1b0d1d) |
 
-[Standard receipts](evidence/deposits.json) and [Smart Treasury receipts](evidence/smart) document testnet transactions. [Sandbox simulations](tests/simulated-burns.json) require no wallet. Fiat purchases and payouts are outside this prototype.
+Amounts are in test USDC. Names are demo labels. [View all 11 records as JSON](https://orbitkitweb3.vercel.app/v1/proof).
+
+Follow **João** down the Smart Treasury column. Three deposits reached the same vault under ID 102. Maria’s Arc deposit reached that vault under ID 103. In Direct, all three transfers reached João’s individual wallet.
+
+**Try it without a wallet.** [Simulate a checkout](https://orbitkit-stellar.vercel.app/#demo) without signing in. To test replay protection, open the [hosted console](https://orbitkitweb3.vercel.app/), create a free workspace and choose **Sandbox → New deposit → Destination → Smart Treasury → Create payment link**. Choose Solana, simulate a deposit, then replay the event. The total should stay unchanged. Select **Verify recorded deposits** to check the 11 saved transactions separately. Sandbox simulations never move funds.
+
+**Reproduce the checks from source.** Use Node.js 24.5+ and npm. No keys, wallet or faucet funds are needed.
+
+```sh
+git clone https://github.com/CarolTea/OrbitKit_MVP.git
+cd OrbitKit_MVP
+npm ci
+npm run verify:demo
+npm test
+npm run build
+npm start
+```
+
+Open [the local console](http://127.0.0.1:4173). The `verify:demo` command [rebuilds both Soroban binaries](contracts/verify.mjs) and compares them byte for byte with the committed Wasm files. It then [checks](scripts/verify-demo.mjs) the saved CCTP messages and Stellar events and attempts each settlement twice in a temporary ledger. Expect **11 recorded deposits checked · 9 routes covered · 11 replays rejected**. The [27 automated tests](tests) also cover recipient substitution, wrong amounts, webhook signatures and workspace isolation.
+
+These offline checks use committed evidence. Circle’s contracts verify attestations during live settlement. For independent inspection, compare the explorer links above with the [recorded messages](evidence) or [run a fresh testnet deposit](#run-a-fresh-cross-chain-deposit).
+
+## What OrbitKit adds to Circle CCTP V2
+
+Circle moves native USDC between networks. A wallet or fintech still needs to answer three questions. **Where should funds land? Which customer is this for? Has the app already recorded this deposit?** OrbitKit connects those decisions to the checkout, verifies settlement and sends a [signed webhook](#hosted-webhooks) so the app can reconcile the receipt without polling.
+
+| SDK option | How Stellar receives USDC | What the app does |
+|---|---|---|
+| `classic` (Standard, default) | A Stellar muxed account (`M…`) identifies the customer within a shared account. | Credit the matching internal balance once. |
+| [`direct`](#direct) | The CCTP hook binds a verified wallet address (`G…`) and a unique deposit ID. | Record the receipt and refresh the wallet balance. The customer already holds the USDC. |
+| [`smart`](#smart-treasury) | A muxed contract address (`W…`) identifies a customer within one Soroban vault. | Reconcile the vault transfer using the customer ID. |
+
+### How settlement works
+
+```mermaid
+flowchart TD
+    A["App creates a deposit with the SDK"] --> B["Customer approves a USDC burn on Arc, Ethereum or Solana"]
+    B --> C["Circle CCTP V2 attests the message"]
+    C --> D["OrbitKit checks the message against the deposit"]
+    D --> E["Circle forwarder on Stellar"]
+    D --> H["Smart Treasury · Soroban router"]
+    H --> R["Router calls Circle forwarder and checks received amount"]
+    E --> F["Standard · shared account"]
+    E --> G["Direct · individual wallet"]
+    R --> I["Shared vault with muxed customer ID"]
+    F --> J["Verify Stellar events and record settlement once"]
+    G --> J
+    I --> J
+    J --> K["Signed webhook to the app"]
+```
+
+**Why a router?** In our [first forwarding test](contracts/README.md#how-it-works), the Stellar simulation rejected a muxed contract address as Circle’s direct recipient. The [hook builder](server/chain.js) now puts the router’s contract address first and includes the final muxed address in the attested message. In one Stellar invocation, the [router](contracts/router.wat) calls the forwarder, checks the vault and transfers only the increase in USDC to the [vault](contracts/vault.wat). The source burn is a separate transaction. See [deployment IDs and security limits](contracts/README.md) and [settlement checks](server/bridge.js).
 
 ## Quick start
 
-Choose the [console](https://github.com/CarolTea/OrbitKit_MVP/tree/v0.7.1/packages) to try the checkout or the [SDK](https://github.com/CarolTea/OrbitKit_MVP/tree/v0.7.1/sdk) to integrate hosted webhooks into your app.
-
-With Node.js 24.5+ and npm, run the local console in a trusted folder.
+Install the [SDK](sdk/index.ts) on your backend. [Create a hosted workspace](#use-the-hosted-api) for an API key or [run the local console](#start-without-cloning) without a hosted account.
 
 ```sh
-npx --yes https://raw.githubusercontent.com/CarolTea/OrbitKit_MVP/v0.7.1/packages/console.tgz
+npm install @orbitkitweb3/sdk
 ```
 
-Open http://127.0.0.1:4173 and choose **Sandbox**. [Run the walkthrough](#start-without-cloning), [integrate the SDK](#integrate) or [build from source](#run-from-source).
+[SDK example](#integrate) · [Webhook verification](#verify-the-request-on-your-server) · [Plans and pricing](#hosted-service-and-pricing) · [Team](#team)
 
 ## Who uses OrbitKit?
 
-Wallet and remittance teams building on Stellar can let customers make a first deposit without leaving the app to find a bridge. Developers integrate one checkout and track which customer balance to credit across all supported origins.
+We encountered this problem while building PigFi on Stellar. A customer can have enough USDC to get started and still get stuck because the wallet holds it on another network. OrbitKit lets wallet, fintech and remittance teams offer a first deposit from that network without asking the customer to find a bridge.
 
-**How it works**
-
-1. The backend creates a deposit with an internal customer reference and amount. OrbitKit returns a checkout link.
-2. The customer selects a source network and approves the transfer in their wallet. Circle CCTP moves native USDC to Stellar on the test networks.
-3. With Direct, record the receipt and refresh the wallet balance. With a shared treasury, check settlement before crediting the customer once. A Stellar muxed ID identifies the account to credit within the shared treasury. It does not prove the payer’s identity.
-
-In the [recorded run](#verify-the-on-chain-run), João kept ID 102 on Arc and Ethereum. Maria used ID 103 on Solana. All four deposits reached the same Stellar account. The hosted Arc receipt below belongs to a separate test treasury.
+A team that already manages customer balances can use Standard. A self-custody wallet can use Direct to avoid a second payout. A protocol that needs pooled funds on-chain can use Smart Treasury. All three reuse the checkout and settlement API. The destination identifies the intended recipient, not the person controlling the source wallet.
 
 ### Example of a local on-ramp
 
@@ -68,7 +109,7 @@ All three models include hosted checkout, settlement tracking and signed webhook
 
 ### Team
 
-We encountered the funding problem while building PigFi on Stellar. **Carol Tavares** (CEO, Product) and **Maycon Rodrigues** (CTO, Engineering) built OrbitKit at ChatPay Go Labs / PigFi.
+**Carol Tavares** (CEO, Product) and **Maycon Rodrigues** (CTO, Engineering) built OrbitKit at ChatPay Go Labs / PigFi.
 
 ![OrbitKit showing two deposits of one USDC](evidence/console.png)
 
@@ -219,16 +260,7 @@ For Testnet stop the console, run the same npx command with ` setup` appended, t
 
 ## Run from source
 
-Use Node.js 24.5+ and npm. If you already cloned the repository, start with `npm ci` in the project root.
-
-```sh
-git clone https://github.com/CarolTea/OrbitKit_MVP.git
-cd OrbitKit_MVP
-npm ci
-npm test
-npm run build
-npm start
-```
+Follow the [clone and build commands](#judging-quickstart). If you already have the repository, start with `npm ci`. After installation the verification and tests run locally. The testnet worker needs network access for live transfers.
 
 Open http://127.0.0.1:4173. Click **Verify recorded deposits** to replay the saved message and event pairs and try each credit twice. The check uses a separate in-memory database. A fresh install starts with an empty operational ledger.
 
@@ -236,7 +268,7 @@ For a wallet-free demo, select **Sandbox → New deposit → Create payment link
 
 ## Verify the on-chain run
 
-Each deposit below delivered 1 test USDC to [one Stellar treasury](https://stellar.expert/explorer/testnet/account/GD5C3B7FQJS5RQ7EIPIIOT6EWKQTLGNN7KAE42FB4AFWHGEQT3SNVC5O). The names are demo labels. The same customer keeps the same muxed ID across networks.
+Each Standard deposit below delivered 1 test USDC to [one Stellar treasury](https://stellar.expert/explorer/testnet/account/GD5C3B7FQJS5RQ7EIPIIOT6EWKQTLGNN7KAE42FB4AFWHGEQT3SNVC5O). The names are demo labels. The same customer keeps the same muxed ID across networks.
 
 | Recipient | Mux ID | Origin | Source burn | Stellar Testnet mint | Ledger |
 |---|---:|---|---|---|---:|
@@ -245,9 +277,15 @@ Each deposit below delivered 1 test USDC to [one Stellar treasury](https://stell
 | Maria | 103 | Solana Devnet | [2NHzzT…XNEHL](https://explorer.solana.com/tx/2NHzzTPdaoV4p4eVskf2Ef9ocFu1L7imiwBfYpBTyx98ReMFaXYEgTuBbCafn4aiiVWsLfHoFZraUxRWXqgXNEHL?cluster=devnet) | [874811…ff025](https://stellar.expert/explorer/testnet/tx/874811fbaa589e980937d77cbb4dd998f5a30b34ceefeda2a482999d088ff025) | 6263328 |
 | João | 102 | Ethereum Sepolia | [0xf3b0…b5677](https://sepolia.etherscan.io/tx/0xf3b0d78318eafba765534d8bb7c49a3068c7acbcdead5eab7fadca56405b5677) | [7c4376…8313f](https://stellar.expert/explorer/testnet/tx/7c43761682d6090f95432738c3b946a26a94c368f81d6d3782fb53985f68313f) | 6263451 |
 
-Run `npm run verify` to query Circle Iris and Stellar RPC directly while these transactions remain in the RPC retention window. This refreshes the evidence fixtures. Testnet resets and history expiry may make live queries unavailable. The offline tests check recorded fields and ledger constraints, without independently validating Circle signatures. Circle's contracts perform attestation verification during settlement.
+For these four Standard receipts, run `npm run verify` to query Circle Iris and Stellar RPC directly while these transactions remain in the RPC retention window. This refreshes the evidence fixtures. Testnet resets and history expiry may make live queries unavailable. The offline tests check recorded fields and ledger constraints, without independently validating Circle signatures. Circle's contracts perform attestation verification during settlement.
 
 ## Run a fresh cross-chain deposit
+
+| Source network | Wallet | Network costs |
+|---|---|---|
+| Arc Testnet | EVM wallet | USDC |
+| Ethereum Sepolia | EVM wallet | Sepolia ETH |
+| Solana Devnet | Phantom-compatible wallet | Devnet SOL for gas and rent |
 
 1. Stop the app, run `npm run setup`, then `npm start`. Setup creates a disposable Stellar key in .private/stellar, requests Friendbot XLM and opens the Circle USDC trustline. Keep the entire .private directory local.
 2. Fund the chosen network with test USDC from [Circle Faucet](https://faucet.circle.com). Allow extra USDC on Arc, ETH on Sepolia or [SOL on Devnet](https://faucet.solana.com). Use only test keys.
