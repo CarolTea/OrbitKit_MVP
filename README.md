@@ -61,8 +61,8 @@ Customers use the same checkout on Arc, Ethereum and Solana. All three models ma
 | Choose this when | Your users hold their own funds. | Your team already manages funds in a Stellar account. | Your protocol needs funds to arrive in a smart contract. |
 | Where USDC lands | The customer’s Stellar wallet | One shared Stellar account | One shared Soroban vault |
 | How the app identifies each customer | Verified wallet (`G…`) and deposit ID | A muxed account address (`M…`) | A muxed contract address (`W…`) |
-| Proposed monthly fee | To be determined | **$20 + 0.1% of settled volume** | **$99 + 0.1% of settled volume** |
-| Example at $100,000 settled per month | — | $20 + $100 = **$120** | $99 + $100 = **$199** |
+| Proposed monthly fee | **$49 + 0.1% of settled volume** | **$20 + 0.1% of settled volume** | **$99 + 0.1% of settled volume** |
+| Example at $100,000 settled per month | $49 + $100 = **$149** | $20 + $100 = **$120** | $99 + $100 = **$199** |
 
 All three models include hosted checkout, settlement tracking and signed webhooks with no setup fee. Network fees are separate. The [Smart Treasury demo](#smart-treasury) uses a shared vault controlled by the test operator. Customers cannot withdraw funds or set individual spending rules.
 
