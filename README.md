@@ -2,7 +2,7 @@
 
 **Your app runs on Stellar. Your customers don’t have to.**
 
-[Watch the 61-second demo](https://orbitkit-stellar.vercel.app/#video) · [Smart Treasury](#smart-treasury) · [Landing page](https://orbitkit-stellar.vercel.app/) · [Pitch deck (PDF)](https://drive.google.com/file/d/1qO8SvfQuIiHE_qh-8uTCezOEed6R9fOx/view?usp=drive_link) · [Try the simulation](https://orbitkit-stellar.vercel.app/#demo) · [Hosted console](https://orbitkitweb3.vercel.app/) · [Verify transactions](#verify-the-on-chain-run)
+[Watch the checkout demo](https://orbitkit-stellar.vercel.app/#video) · [Compare plans](#hosted-service-and-pricing) · [Smart Treasury](#smart-treasury) · [Landing page](https://orbitkit-stellar.vercel.app/) · [Pitch deck (PDF)](https://drive.google.com/file/d/1qO8SvfQuIiHE_qh-8uTCezOEed6R9fOx/view?usp=drive_link) · [Try the simulation](https://orbitkit-stellar.vercel.app/#demo) · [Hosted console](https://orbitkitweb3.vercel.app/) · [Verify transactions](#verify-the-on-chain-run)
 
 **Stellar Hacks · Full Orbit · Testnet MVP**
 
@@ -49,7 +49,19 @@ Imagine Maria buys USDC with Brazilian reais through a provider that only delive
 
 ### Hosted service and pricing
 
-The open-source SDK and testnet demo are free to try. We plan to offer managed checkout and settlement tracking for fintechs at **$20 per month plus 0.1% of settled volume**, with no setup fee. For 1,000 deposits of $100 each, that would be $120 per month or $0.12 per deposit, excluding network fees. This proposed production service is not available yet.
+**Both models are free to try on testnet.** The prices below are proposals for a future hosted service. Neither plan is for sale yet.
+
+Customers use the same checkout on Arc, Ethereum and Solana. In both models, your app matches deposits to customer IDs and tracks individual balances. The choice is where the USDC settles on Stellar.
+
+| | Standard | Smart Treasury (experimental) |
+|---|---|---|
+| Choose this when | Your team already manages funds in a Stellar account. | Your protocol needs funds to arrive in a smart contract. |
+| Where USDC lands | One shared Stellar account | One shared Soroban vault |
+| How the app identifies each customer | A muxed account address (`M…`) | A muxed contract address (`W…`) |
+| Proposed monthly fee | **$20 + 0.1% of settled volume** | **$99 + 0.1% of settled volume** |
+| Example at $100,000 settled per month | $20 + $100 = **$120** | $99 + $100 = **$199** |
+
+Both proposed plans include hosted checkout and settlement tracking with no setup fee. Network fees are separate. The [Smart Treasury demo](#smart-treasury) uses a shared vault controlled by the test operator. Customers cannot withdraw funds or set individual spending rules.
 
 ### Team
 
@@ -82,7 +94,7 @@ João sent 1 test USDC from Arc and 0.10 each from Ethereum and Solana. All thre
 
 [Contract source, build instructions and security limits](contracts/README.md) · [Demo video](evidence/OrbitKit-demo.mp4)
 
-The mint and final transfer are atomic inside the Stellar router call. The burn on the source network is separate. Direct W forwarding failed in an earlier test. Do not bypass the router or repeat a burn to recover a delay. The proposed Smart Treasury plan would cost $99/month plus 0.1% of settled volume. Neither production plan is for sale.
+The mint and final transfer are atomic inside the Stellar router call. The burn on the source network is separate. Direct W forwarding failed in an earlier test. Do not bypass the router or repeat a burn to recover a delay.
 
 ## Use the hosted API
 

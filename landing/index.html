@@ -9,23 +9,45 @@
 <main id="top">
 <section class="hero"><div><small><i></i> STELLAR TESTNET</small>
 <h1>Your app runs<br>on Stellar.<br><span>Your customers<br>don’t have to.</span></h1>
-<p>Accept USDC from Arc, Ethereum and Solana with one SDK. OrbitKit matches each deposit to the right customer in your Stellar app.</p>
-<div class="actions"><a class="btn" href="#demo">Try the demo ↓</a><a href="#video">Watch demo</a><a href="#developers">SDK ↓</a><a href="https://drive.google.com/file/d/1qO8SvfQuIiHE_qh-8uTCezOEed6R9fOx/view?usp=drive_link">Pitch deck ↗</a></div>
+<p>Accept USDC from Arc, Ethereum and Solana with one SDK. Receive funds in a Stellar account or a Soroban vault. OrbitKit matches each deposit to the right customer.</p>
+<div class="actions"><a class="btn" href="#demo">Try checkout ↓</a><a href="#video">Watch demo ▶</a><a href="#developers">SDK ↓</a><a href="https://drive.google.com/file/d/1qO8SvfQuIiHE_qh-8uTCezOEed6R9fOx/view?usp=drive_link">Pitch deck ↗</a></div>
 <button class="cmd" data-copy="local"><code id="local">npx --yes @orbitkitweb3/console@0.5.0</code><span>Copy</span></button>
 <div class="hint">Local sandbox · Node.js 24.5+ · No wallet required</div></div>
 <img src="orbit.svg" alt="" class="art"></section>
 <div class="light" id="demo"><section>
-<div><small>01 / CHECKOUT</small><h2>One checkout for three networks</h2>
-<p>João wants to fund his account. He chooses the network where he already holds USDC and approves the transfer in his wallet.</p>
-<p>Circle CCTP moves USDC to Stellar. A Stellar muxed ID tells your app which customer to credit, even when everyone pays into the same account.</p>
-<a href="https://github.com/CarolTea/OrbitKit_MVP#verify-the-on-chain-run">Verify the testnet transactions ↗</a></div>
+<div id="smart">
+<small>01 / CHECKOUT</small>
+<h2>One checkout, two ways to receive USDC</h2>
+<p>João chooses where to pay from. Your team chooses where the funds land on Stellar.</p>
+<h3>Standard</h3>
+<p>Choose a shared Stellar account for a wallet or fintech that manages funds in its own backend. A muxed account address identifies each customer.</p>
+<h3>Smart Treasury <small>EXPERIMENTAL</small></h3>
+<p>Choose a shared Soroban vault for a DeFi app that needs a smart contract to hold deposits. Each customer gets a unique muxed contract address.</p>
+<p>Both use Circle CCTP. Your app tracks customer balances in either model.</p>
+<a href="#pricing">Compare proposed plans ↓</a>
+</div>
 <article><div class="row"><strong>Deposit for João</strong><small>Sandbox</small></div><h3>1.00 USDC</h3>
-<label for="type">Receive into</label><select id="type"><option value="classic">Stellar account</option><option value="smart">Smart Treasury (experimental)</option></select>
+<label for="type">Treasury model</label><select id="type"><option value="classic">Standard</option><option value="smart">Smart Treasury (experimental)</option></select>
 <label for="source">Pay from</label><select id="source"><option>Arc Testnet</option><option>Ethereum Sepolia</option><option>Solana Devnet</option></select>
-<div class="row">Destination <b id="dest">Stellar Testnet</b></div><div class="row">Customer ID <b>102</b></div>
+<div class="row">On Stellar <b id="dest">Shared account</b></div><div class="row">Customer ID <b>102</b></div>
 <button id="run">Simulate deposit →</button><output aria-live="polite">Simulation only. No funds move.</output></article>
 </section></div>
-<section id="smart"><div><small>SMART TREASURY / EXPERIMENTAL</small><h2>Two customers, one programmable vault</h2><p>João can deposit from Arc, Ethereum or Solana with the same Stellar ID. The router reads the customer address from Circle’s signed message, so the app can tell João’s deposits apart from Maria’s.</p><a href="https://github.com/CarolTea/OrbitKit_MVP/tree/main/contracts">Inspect the contracts ↗</a></div><div><small>STELLAR TESTNET RECEIPTS</small><h3>4 deposits · 3 networks</h3><a class="receipt" href="https://stellar.expert/explorer/testnet/tx/0129a49f47639daa9ef615b116b732b6e40453c535801136d9b454c8c04e288e">João · #102 · Arc <span>1.00 USDC ↗</span></a><a class="receipt" href="https://stellar.expert/explorer/testnet/tx/4c7d166ffa66e1219b274323704aaef5194426ff51daac73a435a2f8217402d8">Maria · #103 · Arc <span>1.00 USDC ↗</span></a><a class="receipt" href="https://stellar.expert/explorer/testnet/tx/d88679eff1f0e2fa6bd7f2147ac6c1b01046d71cc8edd68090f4de62cc34755e">João · #102 · Ethereum <span>0.10 USDC ↗</span></a><a class="receipt" href="https://stellar.expert/explorer/testnet/tx/fd83b43554259c851ff3cb37291b16f197453e4e57559e76a6050e078a1b0d1d">João · #102 · Solana <span>0.10 USDC ↗</span></a><p>The mint and vault transfer happen in one Stellar transaction. The source network burn is separate. Test tokens only.</p></div></section><section id="video"><div><small>61-SECOND DEMO</small><h2>See both deposit options</h2><p>Watch the sandbox checkout, then compare eight recorded testnet receipts.</p><a href="https://github.com/CarolTea/OrbitKit_MVP/blob/main/evidence/OrbitKit-demo.mp4">Open the video on GitHub ↗</a></div><video aria-label="OrbitKit console demo with English captions" width="100%" controls playsinline preload="metadata" src="https://raw.githubusercontent.com/CarolTea/OrbitKit_MVP/demo-v0.5.0/evidence/OrbitKit-demo.mp4"></video></section><section id="developers"><div><small>02 / DEVELOPERS</small><h2>Start building</h2>
+<section id="video">
+<div class="film">
+<small>02 / PRODUCT DEMO</small>
+<h2>From checkout to Stellar</h2>
+<video poster="demo-preview.jpg" aria-label="OrbitKit console demo with English captions" width="100%" controls playsinline preload="metadata" src="https://raw.githubusercontent.com/CarolTea/OrbitKit_MVP/demo-v0.5.0/evidence/OrbitKit-demo.mp4"></video>
+<p>Watch the sandbox simulation, then see how the console verifies eight testnet deposits.</p>
+</div>
+<div class="proof">
+<small>SMART TREASURY / TESTNET</small>
+<h3>Three networks, one vault</h3>
+<p>João kept ID 102 across all three networks. Maria’s deposit reached the same vault under ID 103.</p>
+<a class="receipt" href="https://stellar.expert/explorer/testnet/tx/0129a49f47639daa9ef615b116b732b6e40453c535801136d9b454c8c04e288e">João · #102 · Arc <span>1.00 USDC ↗</span></a><a class="receipt" href="https://stellar.expert/explorer/testnet/tx/4c7d166ffa66e1219b274323704aaef5194426ff51daac73a435a2f8217402d8">Maria · #103 · Arc <span>1.00 USDC ↗</span></a><a class="receipt" href="https://stellar.expert/explorer/testnet/tx/d88679eff1f0e2fa6bd7f2147ac6c1b01046d71cc8edd68090f4de62cc34755e">João · #102 · Ethereum <span>0.10 USDC ↗</span></a><a class="receipt" href="https://stellar.expert/explorer/testnet/tx/fd83b43554259c851ff3cb37291b16f197453e4e57559e76a6050e078a1b0d1d">João · #102 · Solana <span>0.10 USDC ↗</span></a>
+<div class="proof-links"><a href="https://github.com/CarolTea/OrbitKit_MVP#verify-the-on-chain-run">Standard receipts ↗</a><a href="https://github.com/CarolTea/OrbitKit_MVP/tree/main/contracts">Vault contracts ↗</a></div>
+</div>
+</section>
+<section id="developers"><div><small>03 / DEVELOPERS</small><h2>Start building</h2>
 <div class="options" role="group" aria-label="Setup instructions"><button data-view="0" aria-pressed="true">Local demo</button><button data-view="1" aria-pressed="false">SDK</button><button data-view="2" aria-pressed="false">React</button><button data-view="3" aria-pressed="false">Source</button><button data-view="4" aria-pressed="false">Smart Treasury</button></div>
 <p id="guide">Run in a trusted folder with Node.js 24.5+ and npm. Open http://127.0.0.1:4173 and select Sandbox to create a payment link.</p>
 <a id="docs" href="https://github.com/CarolTea/OrbitKit_MVP#start-without-cloning">Read the guide ↗</a></div>
@@ -59,10 +81,21 @@ export function Checkout({ sessionId }) {
   /&gt;
 }</pre></template>
 <button id="sample" data-copy="extra" hidden>Copy example</button></div></section>
-<div class="light"><section><div><small>03 / ON-RAMPS</small><h2>What if the local on-ramp only supports Solana?</h2></div>
+<div class="light"><section><div><small>04 / ON-RAMPS</small><h2>What if the local on-ramp only supports Solana?</h2></div>
 <div><p>Imagine Maria buys USDC with Brazilian reais. Her local provider sends it to her Solana wallet. With OrbitKit, she could choose Solana at checkout and fund a Stellar remittance app.</p><p>The provider handles the fiat purchase. OrbitKit starts with USDC in a compatible wallet. This example illustrates a potential use case.</p></div></section></div>
-<section id="pricing"><div><small>04 / PRICING</small><h2>Free on testnet</h2><p>Explore the open-source SDK and hosted sandbox. The MVP uses shared test destinations. No mainnet funds or user withdrawals.</p><a class="btn" href="https://orbitkitweb3.vercel.app">Open console ↗</a></div>
-<div><small>PLANNED HOSTED SERVICE</small><h3>OrbitKit · $20/month</h3><p>Standard account deposits.</p><h3>Smart Treasury · $99/month</h3><p>Programmable vault deposits. Both proposed plans add 0.1% of settled volume, excluding network fees.</p></div></section>
+<section id="pricing">
+<div class="plan-intro"><small>05 / PROPOSED HOSTED PLANS</small>
+<h2>Both models are free on testnet</h2>
+<p>These prices are estimates for a future hosted service. Both plans include checkout and settlement tracking across all three networks.</p></div>
+<div class="plan"><h3>Standard</h3><p>Receive deposits in a shared Stellar account.</p>
+<strong>$20/month <span>+ 0.1% of settled volume</span></strong>
+<p>At $100,000 settled in a month, you’d pay $120.</p></div>
+<div class="plan"><h3>Smart Treasury</h3><p>Receive deposits in a shared Soroban vault.</p>
+<strong>$99/month <span>+ 0.1% of settled volume</span></strong>
+<p>At $100,000 settled in a month, you’d pay $199.</p></div>
+<div class="plan-end"><p>No setup fee. Network fees are separate. The experimental vault uses test USDC and does not support customer withdrawals.</p>
+<a class="btn" href="https://orbitkitweb3.vercel.app">Try the free console ↗</a></div>
+</section>
 </main><footer><img src="logo-dark.svg" width="116" alt="OrbitKit"><a href="https://www.npmjs.com/package/@orbitkitweb3/sdk/v/0.5.0">npm ↗</a><a href="https://github.com/CarolTea/OrbitKit_MVP">GitHub ↗</a></footer>
 <script>
 const source=document.getElementById('source'),run=document.getElementById('run'),result=document.querySelector('output');
@@ -70,11 +103,11 @@ function reset(){result.textContent='Simulation only. No funds move.';run.textCo
 const treasury=document.getElementById('type')
 treasury.onchange=()=>{
 const smart=treasury.value==='smart'
-document.getElementById('dest').textContent=smart?'Soroban vault':'Stellar Testnet'
+document.getElementById('dest').textContent=smart?'Soroban vault':'Shared account'
 reset()
 }
 source.onchange=reset;
-run.onclick=()=>{if(run.dataset.done)return reset();treasury.disabled=source.disabled=run.disabled=true;run.textContent='Simulating…';result.textContent='Checking settlement on Stellar Testnet…';setTimeout(()=>{result.textContent='✓ Simulated credit for João · 1 USDC from '+source.value+(treasury.value==='smart'?' · Vault ID 102':'');run.textContent='Try again';run.dataset.done='yes';treasury.disabled=source.disabled=run.disabled=false},1400)}
+run.onclick=()=>{if(run.dataset.done)return reset();treasury.disabled=source.disabled=run.disabled=true;run.textContent='Simulating…';result.textContent='Checking settlement on Stellar Testnet…';setTimeout(()=>{result.textContent='✓ Simulated credit for João · 1 USDC from '+source.value+' · '+document.getElementById('dest').textContent+' · ID 102';run.textContent='Try again';run.dataset.done='yes';treasury.disabled=source.disabled=run.disabled=false},1400)}
 const byId=id=>document.getElementById(id)
 const options=[
 [byId('local').textContent,byId('guide').textContent,'start-without-cloning',byId('extra').innerHTML],
