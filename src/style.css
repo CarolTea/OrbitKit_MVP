@@ -649,3 +649,18 @@ section p {
 .delivery b {
   color: #006851;
 }
+@media (max-width: 420px) {
+  header {
+    flex-wrap: wrap;
+    height: auto;
+    padding: 12px 4%;
+  }
+  .switch button {
+    padding: 6px 9px;
+  }
+  header .download {
+    order: 1;
+    width: 100%;
+    margin: 0;
+  }
+}
