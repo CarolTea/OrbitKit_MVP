@@ -1,55 +1,71 @@
 1
-00:00:00,375 --> 00:00:03,717
+00:00:00,443 --> 00:00:03,779
 OrbitKit   /   USDC deposits for Stellar apps
 
 2
-00:00:03,717 --> 00:00:07,143
+00:00:03,779 --> 00:00:07,211
 Standard checkout   /   João chooses a source network.
 
 3
-00:00:07,143 --> 00:00:10,483
+00:00:07,211 --> 00:00:10,564
 Ethereum Sepolia to Stellar   /   Sandbox simulation
 
 4
-00:00:10,483 --> 00:00:13,844
+00:00:10,564 --> 00:00:13,927
 The app can credit João using recipient ID 102.
 
 5
-00:00:13,844 --> 00:00:17,186
-Smart Treasury   /   Choose the experimental Soroban vault.
+00:00:13,927 --> 00:00:17,318
+Smart Treasury   /   Choose the Soroban vault.
 
 6
-00:00:17,186 --> 00:00:20,214
-Arc Testnet to Stellar   /   Sandbox simulation
+00:00:17,318 --> 00:00:20,337
+Solana Devnet to Stellar   /   Sandbox simulation
 
 7
-00:00:20,214 --> 00:00:23,075
+00:00:20,337 --> 00:00:23,191
 João   /   Recipient ID 102 identifies the customer.
 
 8
-00:00:23,075 --> 00:00:26,397
-Smart Treasury   /   Maria uses the same vault.
+00:00:23,191 --> 00:00:26,538
+Smart Treasury   /   João switches to Ethereum.
 
 9
-00:00:26,397 --> 00:00:29,409
-Arc Testnet to Stellar   /   Sandbox simulation
+00:00:26,538 --> 00:00:29,553
+Ethereum Sepolia to Stellar   /   Sandbox simulation
 
 10
-00:00:29,409 --> 00:00:32,199
-Maria   /   Recipient ID 103 identifies the customer.
+00:00:29,553 --> 00:00:32,402
+João   /   Recipient ID 102 identifies the customer.
 
 11
-00:00:32,199 --> 00:00:35,232
-Replaying the event leaves the balance unchanged.
+00:00:32,402 --> 00:00:35,813
+Smart Treasury   /   Maria uses the same vault.
 
 12
-00:00:35,232 --> 00:00:38,615
-The console matches each deposit to the right customer.
+00:00:35,813 --> 00:00:38,855
+Arc Testnet to Stellar   /   Sandbox simulation
 
 13
-00:00:38,615 --> 00:00:42,683
-Recorded testnet receipts   /   Each row links to both networks.
+00:00:38,855 --> 00:00:41,659
+Maria   /   Recipient ID 103 identifies the customer.
 
 14
-00:00:42,683 --> 00:00:47,683
-Two Arc deposits reached one Soroban vault with IDs 102 and 103.
+00:00:41,659 --> 00:00:44,674
+Replaying the event leaves the balance unchanged.
+
+15
+00:00:44,674 --> 00:00:48,038
+The console matches each deposit to the right customer.
+
+16
+00:00:48,038 --> 00:00:52,095
+Recorded testnet receipts   /   Each row links to both networks.
+
+17
+00:00:52,095 --> 00:00:56,102
+João kept ID 102 across Arc, Ethereum and Solana.
+
+18
+00:00:56,102 --> 00:01:01,102
+One Soroban vault received all four Smart Treasury deposits.

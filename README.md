@@ -2,7 +2,7 @@
 
 **Your app runs on Stellar. Your customers don’t have to.**
 
-[Watch the 48-second demo](https://orbitkit-stellar.vercel.app/#video) · [Smart Treasury](#smart-treasury) · [Landing page](https://orbitkit-stellar.vercel.app/) · [Pitch deck (PDF)](https://drive.google.com/file/d/1qO8SvfQuIiHE_qh-8uTCezOEed6R9fOx/view?usp=drive_link) · [Try the simulation](https://orbitkit-stellar.vercel.app/#demo) · [Hosted console](https://orbitkitweb3.vercel.app/) · [Verify transactions](#verify-the-on-chain-run)
+[Watch the 61-second demo](https://orbitkit-stellar.vercel.app/#video) · [Smart Treasury](#smart-treasury) · [Landing page](https://orbitkit-stellar.vercel.app/) · [Pitch deck (PDF)](https://drive.google.com/file/d/1qO8SvfQuIiHE_qh-8uTCezOEed6R9fOx/view?usp=drive_link) · [Try the simulation](https://orbitkit-stellar.vercel.app/#demo) · [Hosted console](https://orbitkitweb3.vercel.app/) · [Verify transactions](#verify-the-on-chain-run)
 
 **Stellar Hacks · Full Orbit · Testnet MVP**
 
