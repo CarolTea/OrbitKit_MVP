@@ -6,6 +6,8 @@
 
 **Stellar Hacks · Full Orbit · Testnet MVP**
 
+[Install the SDK from npm](https://www.npmjs.com/package/@orbitkitweb3/sdk/v/0.7.0) · [Direct wallet deposits](#direct)
+
 OrbitKit lets apps accept USDC from three networks and match each deposit to the right customer on Stellar Testnet. Circle CCTP V2 moves the USDC. Your app chooses how to receive it.
 
 - **Standard** uses a shared Stellar account with a distinct muxed ID for each customer.
@@ -143,7 +145,7 @@ The mint and final transfer are atomic inside the Stellar router call. The burn 
 
 Open [OrbitKit Cloud](https://orbitkitweb3.vercel.app/) and select **Create free workspace**. Save the key when it appears. Anyone holding it can access that workspace. The dashboard keeps it in session storage until sign-out or tab closure. Store it in your backend secret manager as `ORBIT_API_KEY`. Use **Developers → Revoke workspace key** to invalidate access permanently.
 
-Install `npm install https://raw.githubusercontent.com/CarolTea/OrbitKit_MVP/v0.7.0/packages/sdk.tgz` and run this in your backend.
+Install `npm install @orbitkitweb3/sdk@0.7.0` and run this in your backend.
 
 ```js
 import { OrbitKit } from '@orbitkitweb3/sdk'
@@ -260,7 +262,7 @@ The checkout checks that Circle offers a zero-fee Standard burn for the chosen r
 For local development keep the console running. For hosted use follow [the hosted guide](#use-the-hosted-api). In another terminal inside your app install the SDK. The second package is optional for apps using React 18+.
 
 ```sh
-npm install https://raw.githubusercontent.com/CarolTea/OrbitKit_MVP/v0.7.0/packages/sdk.tgz
+npm install @orbitkitweb3/sdk@0.7.0
 npm install @orbitkitweb3/react@0.5.0
 ```
 

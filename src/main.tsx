@@ -864,8 +864,7 @@ function App() {
                 <code>treasury: &quot;smart&quot;</code> to createDeposit.
               </p>
               <pre>
-                npm install
-                https://raw.githubusercontent.com/CarolTea/OrbitKit_MVP/v0.7.0/packages/sdk.tgz
+                npm install @orbitkitweb3/sdk@0.7.0
               </pre>
               <pre>{`import { OrbitKit } from '@orbitkitweb3/sdk'
 const kit = new OrbitKit({ baseUrl: '${location.origin}', apiKey: process.env.ORBIT_API_KEY })
