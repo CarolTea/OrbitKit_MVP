@@ -102,7 +102,9 @@ export function Checkout({ sessionId }) {
 <div class="plan-end"><p>No subscription, setup fee or minimum commitment. Network fees are separate.</p>
 <a class="btn" href="https://orbitkitweb3.vercel.app">Try the free console ↗</a></div>
 </section>
-</main><footer><img src="logo-dark.svg" width="116" alt="OrbitKit"><a href="https://github.com/CarolTea/OrbitKit_MVP/tree/v0.7.1/sdk">SDK ↗</a><a href="https://github.com/CarolTea/OrbitKit_MVP">GitHub ↗</a></footer>
+</main><footer><img src="logo-dark.svg" width="116" alt="OrbitKit"><a href="https://github.com/CarolTea/OrbitKit_MVP/tree/v0.7.1/sdk">SDK ↗</a><a href="https://www.npmjs.com/package/@orbitkitweb3/sdk">npm ↗</a><a href="https://github.com/CarolTea/OrbitKit_MVP">GitHub ↗</a></footer>
+<div class="metrics-note">We measure visits, clicks and simulations using a random browser ID for up to 30 days. <button type="button" id="metrics-choice">Usage metrics</button></div>
+<script src="/metrics.js" defer></script>
 <script>
 const source=document.getElementById('source'),run=document.getElementById('run'),result=document.querySelector('output');
 function reset(){result.textContent='Simulation only. No funds move.';run.textContent='Simulate deposit →';run.dataset.done=''}
@@ -113,7 +115,7 @@ document.getElementById('dest').textContent=treasury.value==='direct'?'João’s
 reset()
 }
 source.onchange=reset;
-run.onclick=()=>{if(run.dataset.done)return reset();treasury.disabled=source.disabled=run.disabled=true;run.textContent='Simulating…';result.textContent='Checking settlement on Stellar Testnet…';setTimeout(()=>{result.textContent='✓ Simulated credit for João · 1 USDC from '+source.value+' · '+document.getElementById('dest').textContent+' · ID 102';run.textContent='Try again';run.dataset.done='yes';treasury.disabled=source.disabled=run.disabled=false},1400)}
+run.onclick=()=>{if(run.dataset.done)return reset();window.dispatchEvent(new CustomEvent('orbit-demo',{detail:'start'}));treasury.disabled=source.disabled=run.disabled=true;run.textContent='Simulating…';result.textContent='Checking settlement on Stellar Testnet…';setTimeout(()=>{result.textContent='✓ Simulated credit for João · 1 USDC from '+source.value+' · '+document.getElementById('dest').textContent+' · ID 102';run.textContent='Try again';run.dataset.done='yes';window.dispatchEvent(new CustomEvent('orbit-demo',{detail:'finish'}));treasury.disabled=source.disabled=run.disabled=false},1400)}
 const byId=id=>document.getElementById(id)
 const options=[
 [byId('local').textContent,byId('guide').textContent,'start-without-cloning',byId('extra').innerHTML],

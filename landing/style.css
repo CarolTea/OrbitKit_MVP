@@ -41,3 +41,5 @@ video{width:100%;border-radius:12px;background:#102a37;aspect-ratio:1280/884} .h
 @media(min-width:851px){#pricing{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:clamp(20px,3vw,48px)}}
 .cmd code{overflow-wrap:anywhere;white-space:normal}
 .proof .receipt+h3{margin-top:32px}
+.metrics-note{width:min(88%,1180px);margin:auto;color:#b5c8cf;font-size:13px;padding-bottom:26px}
+#metrics-choice{padding:4px 0;border:0;color:#5bf2bb;font-size:13px;text-decoration:underline;background:transparent}

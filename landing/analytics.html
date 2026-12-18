@@ -1,0 +1,373 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="robots" content="noindex,nofollow" />
+    <meta name="referrer" content="no-referrer" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self';connect-src https://vfatxnfouxeqgashzvqr.supabase.co;style-src 'self' 'unsafe-inline';object-src 'none';base-uri 'none';form-action 'none'"
+    />
+    <title>OrbitKit · Métricas privadas</title>
+    <link rel="icon" href="mark-light.svg" />
+    <style>
+      @font-face {
+        font-family: Manrope;
+        src: url(Manrope.ttf);
+        font-display: swap;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #eff5f4;
+        color: #091c28;
+        font:
+          550 15px/1.55 Manrope,
+          Arial,
+          sans-serif;
+      }
+      header {
+        background: #091c28;
+        color: white;
+      }
+      nav,
+      main {
+        width: min(1150px, 92%);
+        margin: auto;
+      }
+      nav,
+      .line,
+      .controls {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+      nav,
+      .line {
+        justify-content: space-between;
+      }
+      nav {
+        padding: 22px 0;
+      }
+      main {
+        padding: 36px 0 80px;
+      }
+      small,
+      summary {
+        font-weight: 800;
+      }
+      small {
+        letter-spacing: 1.6px;
+        color: #057860;
+      }
+      nav small {
+        color: #62efbf;
+      }
+      h1,
+      h2,
+      h3,
+      p {
+        margin: 0 0 10px;
+      }
+      h1 {
+        font-size: clamp(29px, 4vw, 44px);
+        letter-spacing: -0.04em;
+      }
+      h2 {
+        font-size: 21px;
+      }
+      p,
+      aside {
+        color: #49626d;
+        font-size: 14px;
+      }
+      button,
+      input,
+      select {
+        font: inherit;
+        color: inherit;
+        padding: 11px 15px;
+        border: 1px solid #bed1ce;
+        border-radius: 10px;
+        background: white;
+        max-width: 100%;
+      }
+      button,
+      select,
+      summary {
+        cursor: pointer;
+      }
+      button {
+        font-weight: 800;
+      }
+      button.primary {
+        background: #085d50;
+        color: white;
+        border-color: #085d50;
+      }
+      button:disabled {
+        opacity: 0.55;
+      }
+      button:hover {
+        border-color: #008963;
+      }
+      section,
+      details,
+      form {
+        background: white;
+        border: 1px solid #dbe6e3;
+        border-radius: 18px;
+        padding: 24px;
+        margin: 18px 0;
+      }
+      form {
+        max-width: 490px;
+        margin: 7vh auto;
+        padding: 32px;
+      }
+      input {
+        width: 100%;
+        margin: 10px 0 18px;
+      }
+      .cards {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 202px), 1fr));
+        gap: 12px;
+        margin: 18px 0;
+      }
+      .card {
+        background: white;
+        border-radius: 15px;
+        padding: 18px;
+        border: 1px solid #dae6e3;
+        font-size: 14px;
+        font-weight: 700;
+      }
+      .card strong {
+        display: block;
+        font-size: 33px;
+        letter-spacing: -1px;
+        margin: 8px 0;
+        font-variant-numeric: tabular-nums;
+      }
+      .card:first-child {
+        background: #0c2834;
+        color: white;
+      }
+      .card:first-child strong {
+        color: #5bf2bb;
+      }
+      .wrap {
+        overflow: auto;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+      }
+      td,
+      th {
+        text-align: right;
+        padding: 12px 10px;
+        border-bottom: 1px solid #e4edeb;
+      }
+      td:first-child,
+      th:first-child {
+        text-align: left;
+        padding-left: 0;
+      }
+      th {
+        font-size: 12px;
+        color: #4f656f;
+      }
+      .graph {
+        display: flex;
+        align-items: end;
+        height: 148px;
+        gap: 5px;
+        margin: 16px 0 6px;
+        border-bottom: 1px solid #abc5bd;
+      }
+      .bar {
+        flex: 1;
+        max-width: 54px;
+        background: #07816b;
+        border-radius: 5px 5px 0 0;
+        min-height: 2px;
+      }
+      #status {
+        color: #a43520;
+        text-align: center;
+        margin: 8px;
+      }
+      #links .line {
+        padding: 12px 0;
+        border-bottom: 1px solid #e4edeb;
+      }
+      a {
+        color: #036a5a;
+      }
+      details p {
+        margin-top: 12px;
+      }
+      summary {
+        color: #036a5a;
+      }
+      #dates {
+        margin: 12px 0;
+      }
+      @media (max-width: 620px) {
+        section,
+        details,
+        form {
+          padding: 16px;
+        }
+        main {
+          padding-top: 18px;
+        }
+        .cards {
+          grid-template-columns: 1fr 1fr;
+        }
+        .card {
+          padding: 12px;
+          font-size: 12px;
+        }
+        .card strong {
+          font-size: 26px;
+        }
+        .controls {
+          gap: 6px;
+        }
+        select,
+        button {
+          padding: 10px;
+          font-size: 14px;
+        }
+        nav small {
+          font-size: 10px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <nav>
+        <img src="logo-dark.svg" width="134" alt="OrbitKit" /><small
+          >PAINEL PRIVADO</small
+        >
+      </nav>
+    </header>
+    <main>
+      <form id="access">
+        <small>ORBITKIT ANALYTICS</small>
+        <h1>Acesso privado</h1>
+        <p>
+          Use a chave de leitura do painel. A chave de um workspace não dá
+          acesso às métricas.
+        </p>
+        <label for="token">Chave de leitura</label
+        ><input
+          required
+          type="password"
+          autocomplete="off"
+          id="token"
+          maxlength="100"
+          spellcheck="false"
+        />
+        <button class="primary">Abrir painel</button>
+      </form>
+      <p role="status" id="status"></p>
+      <div id="dashboard" hidden>
+        <div class="line">
+          <h1>Uso do OrbitKit</h1>
+          <div class="controls">
+            <select aria-label="Período" id="period">
+              <option value="1">Hoje</option>
+              <option value="7" selected>Últimos 7 dias</option>
+              <option value="30">Últimos 30 dias</option>
+            </select>
+            <button id="update" class="primary">Atualizar</button
+            ><button id="logout">Sair</button>
+          </div>
+        </div>
+        <p id="dates"></p>
+        <small>DEMO DA LANDING PAGE</small>
+        <div id="funnel" class="cards"></div>
+        <p id="summary"></p>
+        <section>
+          <h2>Testadores por dia</h2>
+          <p>
+            Navegadores que concluíram ao menos uma simulação. A mesma pessoa
+            pode aparecer em dias diferentes.
+          </p>
+          <div id="daily"></div>
+        </section>
+        <section>
+          <h2>Origem dos acessos</h2>
+          <p>
+            Atribuição pelo link da visita ou pelo site de origem. Um navegador
+            pode aparecer em mais de um canal.
+          </p>
+          <div id="channels"></div>
+        </section>
+        <section>
+          <h2>Redes e modelos</h2>
+          <p>As simulações da página não movimentam USDC.</p>
+          <div id="models"></div>
+        </section>
+        <section>
+          <h2>Cliques em links</h2>
+          <p>
+            Os cliques indicam interesse. Instalações e contas criadas são
+            medidas diferentes.
+          </p>
+          <div id="clicks" class="cards"></div>
+        </section>
+        <section>
+          <small>CONSOLE HOSPEDADO</small>
+          <h2>Atividade no console</h2>
+          <div id="cloud" class="cards"></div>
+          <p>
+            Apenas workspaces criados desde a ativação da coleta. São contagens
+            independentes da landing page e podem incluir testes da equipe. Cada
+            depósito liquidado conta uma vez.
+          </p>
+        </section>
+        <section>
+          <h2>Links para divulgação</h2>
+          <p>Compartilhe o link do canal para acompanhar a campanha Stellar.</p>
+          <div id="links"></div>
+          <p>
+            <a href="/?internal=1#demo" target="_blank" rel="noopener"
+              >Abrir demo em modo interno</a
+            >
+            · Exclui este navegador da medição da página até reativar no rodapé.
+          </p>
+        </section>
+        <details>
+          <summary>Como interpretar os números</summary>
+          <p>
+            Um visitante é um navegador com identificador aleatório de até 30
+            dias. Um testador é um visitante que concluiu ao menos uma simulação
+            no período. Conversão é a proporção dos visitantes que testaram.
+            Visitas contam carregamentos da página com atividade. Cada conclusão
+            também comprova um início se a primeira mensagem não chegar.
+          </p>
+          <p>
+            Essas estimativas podem variar por bloqueadores, automações,
+            dispositivos diferentes ou limpeza do armazenamento. As origens
+            diretas incluem mensagens sem marcação. Os dados da demo são
+            descartados após 30 dias na limpeza horária. Acesse apenas com a
+            chave privada e clique em Sair ao terminar.
+          </p>
+        </details>
+      </div>
+    </main>
+    <script src="analytics.js"></script>
+  </body>
+</html>
