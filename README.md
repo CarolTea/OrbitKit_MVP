@@ -8,7 +8,7 @@ Circle CCTP V2 moves the USDC. OrbitKit routes each deposit to a customer’s ow
 
 **Stellar Hacks · Full Orbit · Testnet MVP**
 
-[Self-host for free](#run-from-source) or try OrbitKit Cloud at no charge on testnet. [Proposed Cloud pricing](#hosted-service-and-pricing) for production is 0.1% of settled USDC volume.
+[Self-host for free](#run-from-source) or try OrbitKit Cloud at no charge on testnet. [Proposed Cloud pricing](#hosted-service-and-pricing) for production is 0.5% of settled USDC volume.
 
 [Watch the 61-second demo](https://orbitkit-stellar.vercel.app/#video) · [Try the checkout](https://orbitkit-stellar.vercel.app/#demo) · [Pitch deck](https://drive.google.com/file/d/1qO8SvfQuIiHE_qh-8uTCezOEed6R9fOx/view) · [npm SDK](https://www.npmjs.com/package/@orbitkitweb3/sdk) · [Soroban contracts](contracts/README.md)
 
@@ -102,8 +102,8 @@ Imagine Maria buys USDC with Brazilian reais through a provider that only delive
 | | OrbitKit Community | OrbitKit Cloud |
 |---|---|---|
 | Who runs it? | Your team hosts the checkout, API and settlement worker. | OrbitKit hosts the checkout, tracks settlement and delivers signed webhooks. |
-| OrbitKit fee | Free to self-host. Your team covers its infrastructure costs. | Free on testnet. Proposed production fee of **0.1% of settled USDC volume** with no subscription, setup fee or minimum commitment. |
-| Example at 100,000 USDC settled | $0 in OrbitKit fees | $100 under the proposed pricing |
+| OrbitKit fee | Free to self-host. Your team covers its infrastructure costs. | Free on testnet. Proposed production fee of **0.5% of settled USDC volume** with no subscription, setup fee or minimum commitment. |
+| Example at 100,000 USDC settled | $0 in OrbitKit fees | $500 under the proposed pricing |
 
 A wallet team can [run Community locally](#run-from-source) without a Cloud account. A fintech that wants to avoid maintaining a settlement worker and retrying failed notifications can [try Cloud](#use-the-hosted-api) and [inspect webhook delivery](#hosted-webhooks). The same team can change where deposits land without changing the fee.
 
