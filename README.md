@@ -8,6 +8,8 @@ Circle CCTP V2 moves the USDC. OrbitKit routes each deposit to a customer’s ow
 
 **Stellar Hacks · Full Orbit · Testnet MVP**
 
+[Self-host for free](#run-from-source) or try OrbitKit Cloud at no charge on testnet. [Proposed Cloud pricing](#hosted-service-and-pricing) for production is 0.1% of settled USDC volume.
+
 [Watch the 61-second demo](https://orbitkit-stellar.vercel.app/#video) · [Try the checkout](https://orbitkit-stellar.vercel.app/#demo) · [Pitch deck](https://drive.google.com/file/d/1qO8SvfQuIiHE_qh-8uTCezOEed6R9fOx/view) · [npm SDK](https://www.npmjs.com/package/@orbitkitweb3/sdk) · [Soroban contracts](contracts/README.md)
 
 ## Judging quickstart
@@ -81,7 +83,7 @@ Install the [SDK](sdk/index.ts) on your backend. [Create a hosted workspace](#us
 npm install @orbitkitweb3/sdk
 ```
 
-[SDK example](#integrate) · [Webhook verification](#verify-the-request-on-your-server) · [Plans and pricing](#hosted-service-and-pricing) · [Team](#team)
+[SDK example](#integrate) · [Webhook verification](#verify-the-request-on-your-server) · [Business model and pricing](#hosted-service-and-pricing) · [Team](#team)
 
 ## Who uses OrbitKit?
 
@@ -95,19 +97,17 @@ Imagine Maria buys USDC with Brazilian reais through a provider that only delive
 
 ### Hosted service and pricing
 
-**All three models are free to try on testnet.** The prices below are proposals for a future hosted service. No plan is for sale yet.
+**Standard, Direct and Smart Treasury are settlement options.** Every team can use all three with the same open-source SDK. The business model depends on who operates the service.
 
-Customers use the same checkout on Arc, Ethereum and Solana. All three models match deposits to customer IDs. With Direct, the wallet already holds the funds. The choice is where the USDC settles on Stellar.
+| | OrbitKit Community | OrbitKit Cloud |
+|---|---|---|
+| Who runs it? | Your team hosts the checkout, API and settlement worker. | OrbitKit hosts the checkout, tracks settlement and delivers signed webhooks. |
+| OrbitKit fee | Free to self-host. Your team covers its infrastructure costs. | Free on testnet. Proposed production fee of **0.1% of settled USDC volume** with no subscription, setup fee or minimum commitment. |
+| Example at 100,000 USDC settled | $0 in OrbitKit fees | $100 under the proposed pricing |
 
-| | Standard | Direct | Smart Treasury |
-|---|---|---|---|
-| Choose this when | Your team already manages funds in a Stellar account. | Your users hold their own funds. | Your protocol needs funds to arrive in a smart contract. |
-| Where USDC lands | One shared Stellar account | The customer’s Stellar wallet | One shared Soroban vault |
-| How the app identifies each customer | A muxed account address (`M…`) | Verified wallet (`G…`) and deposit ID | A muxed contract address (`W…`) |
-| Proposed monthly fee | **$20 + 0.1% of settled volume** | **$49 + 0.1% of settled volume** | **$99 + 0.1% of settled volume** |
-| Example at $100,000 settled per month | $20 + $100 = **$120** | $49 + $100 = **$149** | $99 + $100 = **$199** |
+A wallet team can [run Community locally](#run-from-source) without a Cloud account. A fintech that wants to avoid maintaining a settlement worker and retrying failed notifications can [try Cloud](#use-the-hosted-api) and [inspect webhook delivery](#hosted-webhooks). The same team can change where deposits land without changing the fee.
 
-All three models include hosted checkout, settlement tracking and signed webhooks with no setup fee. Network fees are separate. The [Smart Treasury demo](#smart-treasury) uses a shared vault controlled by the test operator. Customers cannot withdraw funds or set individual spending rules.
+The MVP runs on test networks only. Production billing is a proposal. Network fees are separate. The [test vault](contracts/README.md#security-boundary) pools deposits and has no customer withdrawals.
 
 ### Team
 

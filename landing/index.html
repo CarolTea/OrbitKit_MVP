@@ -25,7 +25,7 @@
 <h3>Smart Treasury</h3>
 <p>Choose a shared Soroban vault for a DeFi app that needs a smart contract to hold deposits. Each customer gets a unique muxed contract address.</p>
 <p>All three use Circle CCTP and support signed settlement webhooks.</p>
-<a href="#pricing">Compare proposed plans ↓</a>
+<a href="#pricing">Compare hosting options ↓</a>
 </div>
 <article><div class="row"><strong>Deposit for João</strong><small>Sandbox</small></div><h3>1.00 USDC</h3>
 <label for="type">Destination</label><select id="type"><option value="classic">Standard</option><option value="direct">Direct</option><option value="smart">Smart Treasury</option></select>
@@ -88,19 +88,18 @@ export function Checkout({ sessionId }) {
 <div class="light"><section><div><small>04 / ON-RAMPS</small><h2>What if the local on-ramp only supports Solana?</h2></div>
 <div><p>Imagine Maria buys USDC with Brazilian reais. Her local provider sends it to her Solana wallet. With OrbitKit, she could choose Solana at checkout and fund a Stellar remittance app.</p><p>The provider handles the fiat purchase. OrbitKit starts with USDC in a compatible wallet. This example illustrates a potential use case.</p></div></section></div>
 <section id="pricing">
-<div class="plan-intro"><small>05 / PROPOSED HOSTED PLANS</small>
-<h2>All three models are free on testnet</h2>
-<p>These prices are estimates for a future hosted service. All three plans include checkout, settlement tracking and signed webhooks across all three networks.</p></div>
-<div class="plan"><h3>Standard</h3><p>Receive deposits in a shared Stellar account.</p>
-<strong>$20/month <span>+ 0.1% of settled volume</span></strong>
-<p>At $100,000 settled in a month, you’d pay $120.</p></div>
-<div class="plan"><h3>Direct</h3><p>Send USDC to each customer’s own Stellar wallet.</p>
-<strong>$49/month <span>+ 0.1% of settled volume</span></strong>
-<p>At $100,000 settled in a month, you’d pay $149.</p></div>
-<div class="plan"><h3>Smart Treasury</h3><p>Receive deposits in a shared Soroban vault.</p>
-<strong>$99/month <span>+ 0.1% of settled volume</span></strong>
-<p>At $100,000 settled in a month, you’d pay $199.</p></div>
-<div class="plan-end"><p>No setup fee. Network fees are separate.</p>
+<div class="plan-intro"><small>05 / BUSINESS MODEL</small>
+<h2>Free to build. Free to self-host.</h2>
+<p>Choose who runs OrbitKit. Standard, Direct and Smart Treasury are available with either option. All three are free to try on testnet.</p></div>
+<div class="plan"><h3>OrbitKit Community</h3>
+<strong>$0 <span>in OrbitKit fees</span></strong>
+<p>Run the open-source checkout, API and settlement worker on your own infrastructure. Your team manages hosting and operations.</p>
+<a href="https://github.com/CarolTea/OrbitKit_MVP#run-from-source">Run it yourself ↗</a></div>
+<div class="plan"><h3>OrbitKit Cloud</h3>
+<strong>0.1% <span>of settled volume · proposed for production</span></strong>
+<p>We host checkout, track settlement and deliver signed webhooks. At 100,000 USDC settled, the proposed fee would be $100.</p>
+<a href="https://github.com/CarolTea/OrbitKit_MVP#hosted-webhooks">Explore signed webhooks ↗</a></div>
+<div class="plan-end"><p>No subscription, setup fee or minimum commitment. Network fees are separate.</p>
 <a class="btn" href="https://orbitkitweb3.vercel.app">Try the free console ↗</a></div>
 </section>
 </main><footer><img src="logo-dark.svg" width="116" alt="OrbitKit"><a href="https://github.com/CarolTea/OrbitKit_MVP/tree/v0.7.1/sdk">SDK ↗</a><a href="https://github.com/CarolTea/OrbitKit_MVP">GitHub ↗</a></footer>
